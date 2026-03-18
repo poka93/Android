@@ -317,6 +317,7 @@ dependencies {
     implementation project(':privacy-config-store')
     implementation project(':request-interception-api')
     implementation project(':request-interception-impl')
+    implementation project(':tracker-detection-api')
     internalImplementation project(':privacy-config-internal')
 
     implementation project(':anrs-api')
