@@ -353,9 +353,7 @@ class WebViewRequestInterceptor(
     ): WebResourceResponse? {
         val trackingEvent = trackingEvent(request, documentUrl, webViewClientListener)
         if (trackingEvent?.status == TrackerStatus.BLOCKED) {
-            val trackerCompany = trackingEvent.entity?.displayName ?: "Undefined"
-            webTrackersBlockedDao.insert(WebTrackerBlocked(trackerUrl = request.url.toString(), trackerCompany = trackerCompany))
-
+            recordTrackerBlocked(trackingEvent, request)
             return blockRequest(trackingEvent, request, webViewClientListener)
         } else if (trackingEvent == null ||
             trackingEvent.status == TrackerStatus.ALLOWED ||
@@ -364,6 +362,7 @@ class WebViewRequestInterceptor(
             cloakedCnameDetector.detectCnameCloakedHost(documentUrl.toString(), request.url)?.let { uncloakedHost ->
                 trackingEvent(request, documentUrl, webViewClientListener, false, uncloakedHost)?.let { cloakedTrackingEvent ->
                     if (cloakedTrackingEvent.status == TrackerStatus.BLOCKED) {
+                        recordTrackerBlocked(cloakedTrackingEvent, request)
                         return blockRequest(cloakedTrackingEvent, request, webViewClientListener)
                     }
                 }
@@ -466,6 +465,11 @@ class WebViewRequestInterceptor(
         val trackingEvent = trackerDetector.evaluate(url, documentUrl, checkFirstParty, request.requestHeaders) ?: return null
         webViewClientListener?.trackerDetected(trackingEvent)
         return trackingEvent
+    }
+
+    private fun recordTrackerBlocked(trackingEvent: TrackingEvent, request: WebResourceRequest) {
+        val trackerCompany = trackingEvent.entity?.displayName ?: "Undefined"
+        webTrackersBlockedDao.insert(WebTrackerBlocked(trackerUrl = request.url.toString(), trackerCompany = trackerCompany))
     }
 
     private fun appUrlPixel(url: Uri?): Boolean =

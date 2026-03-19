@@ -779,6 +779,26 @@ class WebViewRequestInterceptorTest {
     }
 
     @Test
+    fun whenCloakedCnameTrackerIsBlockedThenInsertIntoWebTrackersBlockedDao() = runTest {
+        configureNull()
+        configureShouldNotUpgrade()
+        configureBlockedCnameTrackingEvent()
+
+        val uri = "host.com".toUri()
+        whenever(mockRequest.url).thenReturn(uri)
+        whenever(mockCloakedCnameDetector.detectCnameCloakedHost(anyString(), any())).thenReturn("uncloaked-host.com")
+
+        testee.shouldIntercept(
+            request = mockRequest,
+            documentUri = "foo.com".toUri(),
+            webView = webView,
+            webViewClientListener = null,
+        )
+
+        verify(mockWebTrackersBlockedDao).insert(any())
+    }
+
+    @Test
     fun whenRequestIsInBlocklistAndNotMainFrameAndNotAllowlistedThenBlockRequest() = runTest {
         configureShouldNotUpgrade()
         configureSubframeRequest()
