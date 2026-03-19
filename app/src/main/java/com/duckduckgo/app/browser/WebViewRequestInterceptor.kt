@@ -364,6 +364,9 @@ class WebViewRequestInterceptor(
             cloakedCnameDetector.detectCnameCloakedHost(documentUrl.toString(), request.url)?.let { uncloakedHost ->
                 trackingEvent(request, documentUrl, webViewClientListener, false, uncloakedHost)?.let { cloakedTrackingEvent ->
                     if (cloakedTrackingEvent.status == TrackerStatus.BLOCKED) {
+                        val trackerCompany = cloakedTrackingEvent.entity?.displayName ?: "Undefined"
+                        webTrackersBlockedDao.insert(WebTrackerBlocked(trackerUrl = request.url.toString(), trackerCompany = trackerCompany))
+
                         return blockRequest(cloakedTrackingEvent, request, webViewClientListener)
                     }
                 }
