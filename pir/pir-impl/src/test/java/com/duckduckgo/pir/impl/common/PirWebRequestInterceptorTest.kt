@@ -58,7 +58,7 @@ class PirWebRequestInterceptorTest {
         whenever(mockTrackerDetector.evaluate(any<Uri>(), any(), any(), any()))
             .thenReturn(blockedTrackingEvent(documentUrl.toString(), requestUrl.toString()))
 
-        val result = interceptor.shouldInterceptRequest(request, documentUrl)
+        val result = interceptor.shouldInterceptRequest(request) { documentUrl }
 
         assertNotNull(result)
     }
@@ -72,7 +72,7 @@ class PirWebRequestInterceptorTest {
         whenever(mockTrackerDetector.evaluate(any<Uri>(), any(), any(), any()))
             .thenReturn(allowedTrackingEvent(documentUrl.toString(), requestUrl.toString()))
 
-        val result = interceptor.shouldInterceptRequest(request, documentUrl)
+        val result = interceptor.shouldInterceptRequest(request) { documentUrl }
 
         assertNull(result)
     }
@@ -86,7 +86,7 @@ class PirWebRequestInterceptorTest {
         whenever(mockTrackerDetector.evaluate(any<Uri>(), any(), any(), any()))
             .thenReturn(null)
 
-        val result = interceptor.shouldInterceptRequest(request, documentUrl)
+        val result = interceptor.shouldInterceptRequest(request) { documentUrl }
 
         assertNull(result)
     }
@@ -97,7 +97,7 @@ class PirWebRequestInterceptorTest {
         val documentUrl = "http://example.com".toUri()
         val request = mockRequest(requestUrl, isForMainFrame = true)
 
-        val result = interceptor.shouldInterceptRequest(request, documentUrl)
+        val result = interceptor.shouldInterceptRequest(request) { documentUrl }
 
         assertNull(result)
     }
@@ -107,7 +107,7 @@ class PirWebRequestInterceptorTest {
         val requestUrl = "http://tracker.com/script.js".toUri()
         val request = mockRequest(requestUrl, isForMainFrame = false)
 
-        val result = interceptor.shouldInterceptRequest(request, null)
+        val result = interceptor.shouldInterceptRequest(request) { null }
 
         assertNull(result)
     }
@@ -123,9 +123,37 @@ class PirWebRequestInterceptorTest {
         whenever(mockTrackerDetector.evaluate(any<Uri>(), any(), any(), any()))
             .thenReturn(blockedTrackingEvent(documentUrl.toString(), requestUrl.toString()))
 
-        val result = interceptor.shouldInterceptRequest(request, documentUrl)
+        val result = interceptor.shouldInterceptRequest(request) { documentUrl }
 
         assertNull(result)
+    }
+
+    @Test
+    fun whenFeatureIsDisabledThenDocumentUrlProviderIsNotInvoked() {
+        whenever(mockToggle.isEnabled()).thenReturn(false)
+
+        val request = mockRequest("http://tracker.com/script.js".toUri(), isForMainFrame = false)
+        var providerInvoked = false
+
+        interceptor.shouldInterceptRequest(request) {
+            providerInvoked = true
+            "http://example.com".toUri()
+        }
+
+        assertFalse(providerInvoked)
+    }
+
+    @Test
+    fun whenRequestIsForMainFrameThenDocumentUrlProviderIsNotInvoked() {
+        val request = mockRequest("http://tracker.com/page".toUri(), isForMainFrame = true)
+        var providerInvoked = false
+
+        interceptor.shouldInterceptRequest(request) {
+            providerInvoked = true
+            "http://example.com".toUri()
+        }
+
+        assertFalse(providerInvoked)
     }
 
     private fun mockRequest(url: Uri, isForMainFrame: Boolean): WebResourceRequest {

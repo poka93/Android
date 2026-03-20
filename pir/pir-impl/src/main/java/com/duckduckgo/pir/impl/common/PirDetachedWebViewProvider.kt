@@ -114,11 +114,11 @@ class RealPirDetachedWebViewProvider @Inject constructor(
                 override fun shouldInterceptRequest(
                     view: WebView?,
                     request: WebResourceRequest?,
-                ): WebResourceResponse? = runBlocking {
-                    request ?: return@runBlocking null
-                    val documentUri = withContext(dispatcherProvider.main()) { view?.url }
-                        ?.toUri()
-                    pirRequestInterceptor.shouldInterceptRequest(request, documentUri)
+                ): WebResourceResponse? {
+                    request ?: return null
+                    return pirRequestInterceptor.shouldInterceptRequest(request) {
+                        runBlocking { withContext(dispatcherProvider.main()) { view?.url } }?.toUri()
+                    }
                 }
 
                 @SuppressLint("RequiresFeature")

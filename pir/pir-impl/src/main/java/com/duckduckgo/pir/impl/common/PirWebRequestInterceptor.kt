@@ -31,11 +31,15 @@ interface PirRequestInterceptor {
     /**
      * Determines whether a given web request should be intercepted.
      *
+     * @param request the web resource request to evaluate.
+     * @param documentUrlProvider lazily provides the document URL. Only invoked when the interceptor
+     *   has passed all cheap precondition checks (feature flag, main-frame filter) and actually needs
+     *   the URL for tracker evaluation. This avoids expensive main-thread hops when interception is disabled.
      * @return [WebResourceResponse] if the request should be blocked, or null to allow the request to proceed.
      */
     fun shouldInterceptRequest(
         request: WebResourceRequest,
-        documentUrl: Uri?,
+        documentUrlProvider: () -> Uri?,
     ): WebResourceResponse?
 }
 
@@ -47,16 +51,17 @@ class PirWebRequestInterceptor @Inject constructor(
 
     override fun shouldInterceptRequest(
         request: WebResourceRequest,
-        documentUrl: Uri?,
+        documentUrlProvider: () -> Uri?,
     ): WebResourceResponse? {
         if (!pirRemoteFeatures.trackerBlocking().isEnabled()) {
-            logcat { "PIR-INTERCEPTOR: Tracker blocking is disabled, allowing request ${request.url}" }
             return null
         }
 
-        if (request.isForMainFrame || documentUrl == null) {
+        if (request.isForMainFrame) {
             return null
         }
+
+        val documentUrl = documentUrlProvider() ?: return null
 
         val trackingEvent = trackerDetector.evaluate(
             url = request.url,
