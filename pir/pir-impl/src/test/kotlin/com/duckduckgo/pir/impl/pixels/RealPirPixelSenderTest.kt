@@ -17,7 +17,9 @@
 package com.duckduckgo.pir.impl.pixels
 
 import com.duckduckgo.app.statistics.pixels.Pixel
+import com.duckduckgo.feature.toggles.api.Toggle
 import com.duckduckgo.networkprotection.api.NetworkProtectionState
+import com.duckduckgo.pir.impl.PirRemoteFeatures
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -32,10 +34,14 @@ class RealPirPixelSenderTest {
     private lateinit var testee: RealPirPixelSender
     private val mockPixelSender: Pixel = mock()
     private val mockNetworkProtectionState: NetworkProtectionState = mock()
+    private val mockPirRemoteFeatures: PirRemoteFeatures = mock()
+    private val mockToggle: Toggle = mock()
 
     @Before
     fun setUp() {
-        testee = RealPirPixelSender(mockPixelSender, mockNetworkProtectionState)
+        whenever(mockPirRemoteFeatures.trackerBlocking()).thenReturn(mockToggle)
+        whenever(mockToggle.isEnabled()).thenReturn(false)
+        testee = RealPirPixelSender(mockPixelSender, mockNetworkProtectionState, mockPirRemoteFeatures)
     }
 
     @Test
@@ -173,6 +179,7 @@ class RealPirPixelSenderTest {
         assert(params["tries"] == "2")
         assert(params["pattern"] == "pattern-abc")
         assert(params["vpn_connection_state"] == "disconnected")
+        assert(params["tracker_blocking_state"] == "disabled")
     }
 
     @Test
@@ -231,6 +238,7 @@ class RealPirPixelSenderTest {
         assert(params["action_id"] == "action-1")
         assert(params["action_type"] == "fillform")
         assert(params["vpn_connection_state"] == "connected")
+        assert(params["tracker_blocking_state"] == "disabled")
     }
 
     @Test
@@ -368,6 +376,7 @@ class RealPirPixelSenderTest {
         assert(params["attempt_number"] == "2")
         assert(params["action_id"] == "action-4")
         assert(params["duration"] == "1500")
+        assert(params["tracker_blocking_state"] == "disabled")
     }
 
     @Test
@@ -394,6 +403,7 @@ class RealPirPixelSenderTest {
         assert(params["attempt_number"] == "3")
         assert(params["action_id"] == "action-5")
         assert(params["duration"] == "1000")
+        assert(params["tracker_blocking_state"] == "disabled")
     }
 
     @Test
@@ -416,6 +426,7 @@ class RealPirPixelSenderTest {
         assert(params["data_broker"] == "https://broker.com")
         assert(params["broker_version"] == "2.0")
         assert(params["action_id"] == "action-6")
+        assert(params["tracker_blocking_state"] == "disabled")
     }
 
     @Test
@@ -436,6 +447,7 @@ class RealPirPixelSenderTest {
         val params = paramsCaptor.firstValue
         assert(params["data_broker"] == "https://broker.com")
         assert(params["broker_version"] == "2.0")
+        assert(params["tracker_blocking_state"] == "disabled")
     }
 
     @Test
@@ -679,6 +691,7 @@ class RealPirPixelSenderTest {
         assert(params["is_manual_scan"] == "true")
         assert(params["parent"] == "https://parent.com")
         assert(params["vpn_connection_state"] == "disconnected")
+        assert(params["tracker_blocking_state"] == "disabled")
     }
 
     @Test
@@ -711,6 +724,7 @@ class RealPirPixelSenderTest {
         assert(params["action_id"] == "action-scan-2")
         assert(params["action_type"] == "extract")
         assert(params["vpn_connection_state"] == "connected")
+        assert(params["tracker_blocking_state"] == "disabled")
     }
 
     @Test
@@ -747,6 +761,31 @@ class RealPirPixelSenderTest {
         assert(params["action_id"] == "action-scan-3")
         assert(params["action_type"] == "navigate")
         assert(params["vpn_connection_state"] == "disconnected")
+        assert(params["tracker_blocking_state"] == "disabled")
+    }
+
+    @Test
+    fun whenReportScanMatchesWithTrackerBlockingEnabledThenIncludesEnabledParam() = runTest {
+        whenever(mockNetworkProtectionState.isRunning()).thenReturn(false)
+        whenever(mockToggle.isEnabled()).thenReturn(true)
+
+        testee.reportScanMatches(
+            brokerUrl = "https://broker.com",
+            totalMatches = 1,
+            durationMs = 1000L,
+            inManualStarted = false,
+            parentUrl = "https://parent.com",
+        )
+
+        val paramsCaptor = argumentCaptor<Map<String, String>>()
+        verify(mockPixelSender).fire(
+            pixelName = any(),
+            parameters = paramsCaptor.capture(),
+            encodedParameters = any(),
+            type = any(),
+        )
+
+        assert(paramsCaptor.firstValue["tracker_blocking_state"] == "enabled")
     }
 
     @Test
@@ -939,5 +978,26 @@ class RealPirPixelSenderTest {
         paramsCaptor.allValues.forEach { params ->
             assert(params.isEmpty())
         }
+    }
+
+    @Test
+    fun whenReportInitialScanDurationThenFiresPixelWithAllParameters() = runTest {
+        testee.reportInitialScanDuration(
+            durationMs = 45000L,
+            profileQueryCount = 3,
+        )
+
+        val paramsCaptor = argumentCaptor<Map<String, String>>()
+        verify(mockPixelSender).fire(
+            pixelName = any(),
+            parameters = paramsCaptor.capture(),
+            encodedParameters = any(),
+            type = any(),
+        )
+
+        val params = paramsCaptor.firstValue
+        assert(params["duration_in_ms"] == "45000")
+        assert(params["profile_queries"] == "3")
+        assert(params["tracker_blocking_state"] == "disabled")
     }
 }
