@@ -104,6 +104,7 @@ class RealPirDetachedWebViewProvider @Inject constructor(
                 }
             }
             webViewClient = object : WebViewClient() {
+                @Volatile
                 private var requestedUrl: String? = null
                 private var receivedError: Boolean = false
 
