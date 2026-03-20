@@ -30,6 +30,7 @@ import android.webkit.WebViewClient
 import androidx.core.net.toUri
 import com.duckduckgo.common.utils.DispatcherProvider
 import com.duckduckgo.di.scopes.AppScope
+import com.duckduckgo.pir.impl.PirRemoteFeatures
 import com.duckduckgo.pir.impl.common.PirJobConstants.DBP_INITIAL_URL
 import com.duckduckgo.user.agent.api.UserAgentProvider
 import com.squareup.anvil.annotations.ContributesBinding
@@ -73,6 +74,7 @@ interface PirDetachedWebViewProvider {
 class RealPirDetachedWebViewProvider @Inject constructor(
     private val userAgentProvider: UserAgentProvider,
     private val pirRequestInterceptor: PirRequestInterceptor,
+    private val pirRemoteFeatures: PirRemoteFeatures,
     private val dispatcherProvider: DispatcherProvider,
 ) :
     PirDetachedWebViewProvider {
@@ -114,11 +116,16 @@ class RealPirDetachedWebViewProvider @Inject constructor(
                 override fun shouldInterceptRequest(
                     view: WebView?,
                     request: WebResourceRequest?,
-                ): WebResourceResponse? = runBlocking {
-                    request ?: return@runBlocking null
-                    val documentUri = withContext(dispatcherProvider.main()) { view?.url }
-                        ?.toUri()
-                    pirRequestInterceptor.shouldInterceptRequest(request, documentUri)
+                ): WebResourceResponse? {
+                    if (!pirRemoteFeatures.trackerBlocking().isEnabled()) {
+                        return null
+                    }
+                    return runBlocking {
+                        request ?: return@runBlocking null
+                        val documentUri = withContext(dispatcherProvider.main()) { view?.url }
+                            ?.toUri()
+                        pirRequestInterceptor.shouldInterceptRequest(request, documentUri)
+                    }
                 }
 
                 @SuppressLint("RequiresFeature")
