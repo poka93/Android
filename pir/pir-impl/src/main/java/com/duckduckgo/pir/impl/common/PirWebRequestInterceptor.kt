@@ -50,6 +50,7 @@ class PirWebRequestInterceptor @Inject constructor(
         documentUrl: Uri?,
     ): WebResourceResponse? {
         if (!pirRemoteFeatures.trackerBlocking().isEnabled()) {
+            logcat { "PIR-INTERCEPTOR: Tracker blocking is disabled, allowing request ${request.url}" }
             return null
         }
 
@@ -64,7 +65,7 @@ class PirWebRequestInterceptor @Inject constructor(
         ) ?: return null
 
         if (trackingEvent.status == TrackerStatus.BLOCKED) {
-            logcat { "PIR: Blocking tracker request ${request.url}" }
+            logcat { "PIR-INTERCEPTOR: Blocking tracker request ${request.url}" }
             return WebResourceResponse(null, null, null)
         }
 

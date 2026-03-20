@@ -46,8 +46,7 @@ interface PirRemoteFeatures {
     @DefaultValue(DefaultFeatureValue.TRUE)
     fun useBundledBrokerJsons(): Toggle
 
-    @DefaultValue(DefaultFeatureValue.FALSE)
-    @InternalAlwaysEnabled
+    @DefaultValue(DefaultFeatureValue.INTERNAL)
     fun trackerBlocking(): Toggle
 }
 

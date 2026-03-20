@@ -28,10 +28,13 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.net.toUri
+import com.duckduckgo.common.utils.DispatcherProvider
 import com.duckduckgo.di.scopes.AppScope
 import com.duckduckgo.pir.impl.common.PirJobConstants.DBP_INITIAL_URL
 import com.duckduckgo.user.agent.api.UserAgentProvider
 import com.squareup.anvil.annotations.ContributesBinding
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import logcat.logcat
 import javax.inject.Inject
 
@@ -70,6 +73,7 @@ interface PirDetachedWebViewProvider {
 class RealPirDetachedWebViewProvider @Inject constructor(
     private val userAgentProvider: UserAgentProvider,
     private val pirRequestInterceptor: PirRequestInterceptor,
+    private val dispatcherProvider: DispatcherProvider,
 ) :
     PirDetachedWebViewProvider {
     @SuppressLint("SetJavaScriptEnabled")
@@ -110,10 +114,11 @@ class RealPirDetachedWebViewProvider @Inject constructor(
                 override fun shouldInterceptRequest(
                     view: WebView?,
                     request: WebResourceRequest?,
-                ): WebResourceResponse? {
-                    request ?: return null
-                    val documentUri = requestedUrl?.toUri()
-                    return pirRequestInterceptor.shouldInterceptRequest(request, documentUri)
+                ): WebResourceResponse? = runBlocking {
+                    request ?: return@runBlocking null
+                    val documentUri = withContext(dispatcherProvider.main()) { view?.url }
+                        ?.toUri()
+                    pirRequestInterceptor.shouldInterceptRequest(request, documentUri)
                 }
 
                 @SuppressLint("RequiresFeature")
