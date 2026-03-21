@@ -89,7 +89,7 @@ class RealDuckAiLocalServer @Inject constructor(
 
     private fun Response.withCors(origin: String): Response = apply {
         addHeader("Access-Control-Allow-Origin", origin)
-        addHeader("Access-Control-Allow-Methods", "GET, PUT, DELETE, OPTIONS")
+        addHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         addHeader("Access-Control-Allow-Headers", "Content-Type, Origin")
         addHeader("Connection", "close")
     }

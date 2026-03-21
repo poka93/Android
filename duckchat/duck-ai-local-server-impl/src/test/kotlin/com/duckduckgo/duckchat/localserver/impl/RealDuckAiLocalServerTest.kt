@@ -44,7 +44,7 @@ class RealDuckAiLocalServerTest {
     fun `response includes CORS allow-methods header for allowed origin`() {
         val session = mockSession(Method.GET, "/unknown", "https://duck.ai")
         val response = server.serve(session)
-        assertEquals("GET, PUT, DELETE, OPTIONS", response.getHeader("Access-Control-Allow-Methods"))
+        assertEquals("GET, POST, PUT, DELETE, OPTIONS", response.getHeader("Access-Control-Allow-Methods"))
     }
 
     @Test

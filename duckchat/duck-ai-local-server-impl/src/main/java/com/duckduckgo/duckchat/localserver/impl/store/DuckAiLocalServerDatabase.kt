@@ -18,12 +18,26 @@ package com.duckduckgo.duckchat.localserver.impl.store
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DuckAiSettingEntity::class],
-    version = 1,
+    entities = [DuckAiSettingEntity::class, DuckAiMigrationEntity::class],
+    version = 2,
     exportSchema = false,
 )
 abstract class DuckAiLocalServerDatabase : RoomDatabase() {
     abstract fun settingsDao(): DuckAiSettingsDao
+    abstract fun migrationDao(): DuckAiMigrationDao
+
+    companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `duck_ai_migration` " +
+                        "(`id` INTEGER NOT NULL, `done` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+            }
+        }
+    }
 }
