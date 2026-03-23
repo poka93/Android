@@ -26,13 +26,16 @@ import fi.iki.elonen.NanoHTTPD.Response
 import fi.iki.elonen.NanoHTTPD.Response.Status
 import org.json.JSONArray
 import org.json.JSONObject
+import dagger.Lazy
 import java.io.File
 import javax.inject.Inject
 
 @ContributesMultibinding(AppScope::class)
 class ImagesHandler @Inject constructor(
-    @DuckAiImagesDir private val imagesDir: File,
+    @DuckAiImagesDir private val imagesDirLazy: Lazy<File>,
 ) : DuckAiRequestHandler {
+
+    private val imagesDir: File get() = imagesDirLazy.get()
 
     override val pathPrefix = "/images"
 

@@ -20,4 +20,4 @@ import javax.inject.Qualifier
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-annotation class DuckAiImagesDir
+internal annotation class DuckAiImagesDir

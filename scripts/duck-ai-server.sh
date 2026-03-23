@@ -16,6 +16,7 @@
 set -euo pipefail
 
 ORIGIN="https://duck.ai"
+PORT=8765
 ENDPOINT="${1:-all}"
 
 # --- Help (no port needed) ---
@@ -35,20 +36,9 @@ if [[ "$ENDPOINT" == "help" || "$ENDPOINT" == "--help" || "$ENDPOINT" == "-h" ]]
   exit 0
 fi
 
-# --- Find port from logcat ---
-echo "Finding duck.ai local server port..."
-PORT=$(adb logcat -d | grep "DuckAiLocalServer started on port" | tail -1 | grep -oE '[0-9]{4,5}$' || true)
-
-if [[ -z "$PORT" ]]; then
-  echo "ERROR: Could not find port. Is the app running? Check: adb logcat | grep DuckAiLocalServer" >&2
-  exit 1
-fi
-
-echo "Port: $PORT"
-
 # --- Forward port ---
 adb forward tcp:"$PORT" tcp:"$PORT" > /dev/null
-echo "Forwarded tcp:$PORT -> tcp:$PORT"
+echo "Using port $PORT (debug builds only)"
 echo ""
 
 # --- Query helper ---

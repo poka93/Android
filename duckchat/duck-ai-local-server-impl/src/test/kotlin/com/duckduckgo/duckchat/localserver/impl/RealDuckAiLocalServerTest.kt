@@ -16,6 +16,7 @@
 
 package com.duckduckgo.duckchat.localserver.impl
 
+import com.duckduckgo.appbuildconfig.api.AppBuildConfig
 import fi.iki.elonen.NanoHTTPD.IHTTPSession
 import fi.iki.elonen.NanoHTTPD.Method
 import fi.iki.elonen.NanoHTTPD.Response.Status
@@ -29,7 +30,8 @@ class RealDuckAiLocalServerTest {
 
     private val originValidator = OriginValidator()
     private val noHandlers = emptySet<DuckAiRequestHandler>()
-    private val server = RealDuckAiLocalServer(originValidator, noHandlers)
+    private val appBuildConfig: AppBuildConfig = mock()
+    private val server = RealDuckAiLocalServer(originValidator, noHandlers, appBuildConfig)
 
     // --- CORS headers on allowed origin ---
 

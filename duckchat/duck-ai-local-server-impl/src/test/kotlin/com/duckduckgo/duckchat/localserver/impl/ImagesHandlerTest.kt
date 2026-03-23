@@ -17,6 +17,7 @@
 package com.duckduckgo.duckchat.localserver.impl
 
 import com.duckduckgo.duckchat.localserver.impl.handler.ImagesHandler
+import dagger.Lazy
 import fi.iki.elonen.NanoHTTPD.Method
 import fi.iki.elonen.NanoHTTPD.Response.Status
 import org.json.JSONObject
@@ -33,7 +34,7 @@ class ImagesHandlerTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
 
-    private val handler by lazy { ImagesHandler(tempFolder.root) }
+    private val handler by lazy { ImagesHandler(Lazy { tempFolder.root }) }
 
     private val sampleBody = """{"uuid":"abc-123","chatId":"chat-1","data":"data:image/jpeg;base64,/9j/abc"}"""
 

@@ -16,6 +16,7 @@
 
 package com.duckduckgo.duckchat.localserver.impl
 
+import com.duckduckgo.appbuildconfig.api.AppBuildConfig
 import com.duckduckgo.di.DaggerSet
 import com.duckduckgo.di.scopes.AppScope
 import com.duckduckgo.duckchat.localserver.api.DuckAiLocalServer
@@ -33,7 +34,8 @@ import javax.inject.Inject
 class RealDuckAiLocalServer @Inject constructor(
     private val originValidator: OriginValidator,
     private val requestHandlers: DaggerSet<DuckAiRequestHandler>,
-) : NanoHTTPD("127.0.0.1", 0 /* OS picks an available port */), DuckAiLocalServer {
+    appBuildConfig: AppBuildConfig,
+) : NanoHTTPD("127.0.0.1", if (appBuildConfig.isDebug) DEV_SERVER_PORT else 0), DuckAiLocalServer {
 
     override val port: Int
         get() = listeningPort  // NanoHTTPD provides this after start()
@@ -114,6 +116,7 @@ class RealDuckAiLocalServer @Inject constructor(
     }
 
     companion object {
+        private const val DEV_SERVER_PORT = 8765
         private const val MAX_BODY_BYTES = 10 * 1024 * 1024  // 10 MB — images encoded as base64 can reach ~3 MB
     }
 }
