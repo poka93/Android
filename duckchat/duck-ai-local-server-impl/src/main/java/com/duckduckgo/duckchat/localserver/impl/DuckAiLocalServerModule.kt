@@ -20,7 +20,9 @@ import android.content.Context
 import androidx.room.Room
 import com.duckduckgo.di.scopes.AppScope
 import com.duckduckgo.duckchat.localserver.impl.store.DuckAiLocalServerDatabase
+import com.duckduckgo.duckchat.localserver.impl.store.DuckAiChatsDao
 import com.duckduckgo.duckchat.localserver.impl.store.DuckAiLocalServerDatabase.Companion.MIGRATION_1_2
+import com.duckduckgo.duckchat.localserver.impl.store.DuckAiLocalServerDatabase.Companion.MIGRATION_2_3
 import com.duckduckgo.duckchat.localserver.impl.store.DuckAiMigrationDao
 import com.duckduckgo.duckchat.localserver.impl.store.DuckAiSettingsDao
 import com.squareup.anvil.annotations.ContributesTo
@@ -36,7 +38,7 @@ object DuckAiLocalServerModule {
     @SingleInstanceIn(AppScope::class)
     fun provideDatabase(context: Context): DuckAiLocalServerDatabase =
         Room.databaseBuilder(context, DuckAiLocalServerDatabase::class.java, "duck_ai_local_server.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides
@@ -44,4 +46,7 @@ object DuckAiLocalServerModule {
 
     @Provides
     fun provideMigrationDao(db: DuckAiLocalServerDatabase): DuckAiMigrationDao = db.migrationDao()
+
+    @Provides
+    fun provideChatsDao(db: DuckAiLocalServerDatabase): DuckAiChatsDao = db.chatsDao()
 }

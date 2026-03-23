@@ -22,13 +22,14 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DuckAiSettingEntity::class, DuckAiMigrationEntity::class],
-    version = 2,
+    entities = [DuckAiSettingEntity::class, DuckAiMigrationEntity::class, DuckAiChatEntity::class],
+    version = 3,
     exportSchema = false,
 )
 abstract class DuckAiLocalServerDatabase : RoomDatabase() {
     abstract fun settingsDao(): DuckAiSettingsDao
     abstract fun migrationDao(): DuckAiMigrationDao
+    abstract fun chatsDao(): DuckAiChatsDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -37,6 +38,12 @@ abstract class DuckAiLocalServerDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `duck_ai_migration` " +
                         "(`id` INTEGER NOT NULL, `done` INTEGER NOT NULL, PRIMARY KEY(`id`))",
                 )
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `duck_ai_chats` (`chatId` TEXT NOT NULL, `data` TEXT NOT NULL, PRIMARY KEY(`chatId`))")
             }
         }
     }
