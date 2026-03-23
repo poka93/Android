@@ -114,6 +114,6 @@ class RealDuckAiLocalServer @Inject constructor(
     }
 
     companion object {
-        private const val MAX_BODY_BYTES = 64 * 1024  // 64 KB — well above any real settings payload
+        private const val MAX_BODY_BYTES = 10 * 1024 * 1024  // 10 MB — images encoded as base64 can reach ~3 MB
     }
 }

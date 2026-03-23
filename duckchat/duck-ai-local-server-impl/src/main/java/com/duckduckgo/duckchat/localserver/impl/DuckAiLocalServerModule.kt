@@ -29,6 +29,7 @@ import com.squareup.anvil.annotations.ContributesTo
 import dagger.Module
 import dagger.Provides
 import dagger.SingleInstanceIn
+import java.io.File
 
 @Module
 @ContributesTo(AppScope::class)
@@ -49,4 +50,9 @@ object DuckAiLocalServerModule {
 
     @Provides
     fun provideChatsDao(db: DuckAiLocalServerDatabase): DuckAiChatsDao = db.chatsDao()
+
+    @Provides
+    @DuckAiImagesDir
+    fun provideImagesDir(context: Context): File =
+        File(context.filesDir, "duck_ai_images")
 }
