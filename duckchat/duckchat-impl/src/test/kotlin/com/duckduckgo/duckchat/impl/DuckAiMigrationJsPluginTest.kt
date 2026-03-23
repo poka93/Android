@@ -109,4 +109,52 @@ class DuckAiMigrationJsPluginTest {
         verify(webView).evaluateJavascript(captor.capture(), isNull())
         assertTrue(captor.firstValue.contains("/chats/"))
     }
+
+    @Test
+    fun `script contains chat-images object store name`() {
+        whenever(localServer.port).thenReturn(8080)
+        val webView: WebView = mock()
+
+        plugin.onPageStarted(webView, "https://duck.ai/", null)
+
+        val captor = argumentCaptor<String>()
+        verify(webView).evaluateJavascript(captor.capture(), isNull())
+        assertTrue(captor.firstValue.contains("chat-images"))
+    }
+
+    @Test
+    fun `script contains PUT images endpoint for per-image upload`() {
+        whenever(localServer.port).thenReturn(8080)
+        val webView: WebView = mock()
+
+        plugin.onPageStarted(webView, "https://duck.ai/", null)
+
+        val captor = argumentCaptor<String>()
+        verify(webView).evaluateJavascript(captor.capture(), isNull())
+        assertTrue(captor.firstValue.contains("/images/"))
+    }
+
+    @Test
+    fun `script uses readAsDataURL to convert image Blob`() {
+        whenever(localServer.port).thenReturn(8080)
+        val webView: WebView = mock()
+
+        plugin.onPageStarted(webView, "https://duck.ai/", null)
+
+        val captor = argumentCaptor<String>()
+        verify(webView).evaluateJavascript(captor.capture(), isNull())
+        assertTrue(captor.firstValue.contains("readAsDataURL"))
+    }
+
+    @Test
+    fun `script sends reader result as image data`() {
+        whenever(localServer.port).thenReturn(8080)
+        val webView: WebView = mock()
+
+        plugin.onPageStarted(webView, "https://duck.ai/", null)
+
+        val captor = argumentCaptor<String>()
+        verify(webView).evaluateJavascript(captor.capture(), isNull())
+        assertTrue(captor.firstValue.contains("reader.result"))
+    }
 }

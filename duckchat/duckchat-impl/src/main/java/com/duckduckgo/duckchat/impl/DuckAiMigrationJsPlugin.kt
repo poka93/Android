@@ -90,6 +90,37 @@ class DuckAiMigrationJsPlugin @Inject constructor(
                             };
                         });
                     }).then(function() {
+                        return new Promise(function(resolve) {
+                            var req = indexedDB.open('savedAIChatData');
+                            req.onerror = function() { resolve(); };
+                            req.onsuccess = function(e) {
+                                var db = e.target.result;
+                                if (!db.objectStoreNames.contains('chat-images')) { resolve(); return; }
+                                var tx = db.transaction('chat-images', 'readonly');
+                                tx.objectStore('chat-images').getAll().onsuccess = function(e) {
+                                    var images = e.target.result || [];
+                                    if (images.length === 0) { resolve(); return; }
+                                    Promise.all(images.map(function(img) {
+                                        return new Promise(function(imgResolve) {
+                                            if (!img.file) { imgResolve(); return; }
+                                            var reader = new FileReader();
+                                            reader.onload = function() {
+                                                var payload = { uuid: img.uuid, chatId: img.chatId, data: reader.result };
+                                                fetch(base + '/images/' + encodeURIComponent(img.uuid), {
+                                                    method: 'PUT',
+                                                    headers: { 'Content-Type': 'application/json' },
+                                                    body: JSON.stringify(payload)
+                                                }).then(imgResolve).catch(imgResolve);
+                                            };
+                                            reader.onerror = function() { imgResolve(); };
+                                            reader.readAsDataURL(img.file);
+                                        });
+                                    })).then(resolve).catch(resolve);
+                                };
+                                tx.onerror = function() { resolve(); };
+                            };
+                        });
+                    }).then(function() {
                         return fetch(base + '/migration', { method: 'POST' });
                     });
                 })
