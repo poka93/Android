@@ -121,8 +121,34 @@ class ImagesHandlerTest {
     }
 
     @Test
-    fun `unsupported method on collection returns 405`() {
+    fun `GET images returns metadata array without data field`() {
+        handler.handle(Method.PUT, "/images/abc-123", sampleBody)
+        handler.handle(Method.PUT, "/images/abc-456", """{"uuid":"abc-456","chatId":"chat-2","data":"data:image/png;base64,abc"}""")
+
         val response = handler.handle(Method.GET, "/images", null)
+
+        assertEquals(Status.OK, response.status)
+        val array = org.json.JSONArray(response.data.bufferedReader().readText())
+        assertEquals(2, array.length())
+        // metadata fields present
+        assertNotNull(array.getJSONObject(0).getString("uuid"))
+        assertNotNull(array.getJSONObject(0).getString("chatId"))
+        assertTrue(array.getJSONObject(0).getInt("dataSize") > 0)
+        // data field NOT present
+        assertFalse(array.getJSONObject(0).has("data"))
+    }
+
+    @Test
+    fun `GET images returns empty array when no images`() {
+        val response = handler.handle(Method.GET, "/images", null)
+        assertEquals(Status.OK, response.status)
+        val array = org.json.JSONArray(response.data.bufferedReader().readText())
+        assertEquals(0, array.length())
+    }
+
+    @Test
+    fun `unsupported method on collection returns 405`() {
+        val response = handler.handle(Method.POST, "/images", null)
         assertEquals(Status.METHOD_NOT_ALLOWED, response.status)
     }
 

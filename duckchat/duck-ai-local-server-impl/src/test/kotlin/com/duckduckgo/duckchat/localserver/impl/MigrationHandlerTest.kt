@@ -80,8 +80,22 @@ class MigrationHandlerTest {
     }
 
     @Test
-    fun `unsupported method returns 405`() {
+    fun `DELETE migration resets done flag and returns 204`() {
         val response = handler.handle(Method.DELETE, "/migration", null)
+
+        verify(dao).reset()
+        assertEquals(Status.NO_CONTENT, response.status)
+    }
+
+    @Test
+    fun `DELETE 204 response has non-null mime type`() {
+        val response = handler.handle(Method.DELETE, "/migration", null)
+        assertNotNull(response.mimeType)
+    }
+
+    @Test
+    fun `unsupported method returns 405`() {
+        val response = handler.handle(Method.PUT, "/migration", null)
         assertEquals(Status.METHOD_NOT_ALLOWED, response.status)
     }
 }

@@ -24,6 +24,7 @@ import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.Method
 import fi.iki.elonen.NanoHTTPD.Response
 import fi.iki.elonen.NanoHTTPD.Response.Status
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import javax.inject.Inject
@@ -46,6 +47,19 @@ class ImagesHandler @Inject constructor(
 
     private fun handleDeleteAll(method: Method): Response {
         return when (method) {
+            Method.GET -> {
+                val array = JSONArray()
+                imagesDir.listFiles()?.sortedBy { it.name }?.forEach { file ->
+                    runCatching { JSONObject(file.readText()) }.getOrNull()?.let { json ->
+                        array.put(JSONObject().apply {
+                            put("uuid", json.optString("uuid", file.name))
+                            put("chatId", json.optString("chatId", ""))
+                            put("dataSize", json.optString("data", "").length)
+                        })
+                    }
+                }
+                NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", array.toString())
+            }
             Method.DELETE -> {
                 imagesDir.listFiles()?.forEach { it.delete() }
                 NanoHTTPD.newFixedLengthResponse(Status.NO_CONTENT, NanoHTTPD.MIME_PLAINTEXT, "")

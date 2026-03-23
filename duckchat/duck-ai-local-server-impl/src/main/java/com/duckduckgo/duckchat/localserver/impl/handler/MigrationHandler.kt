@@ -44,6 +44,10 @@ class MigrationHandler @Inject constructor(
                 dao.markDone()
                 NanoHTTPD.newFixedLengthResponse(Status.NO_CONTENT, NanoHTTPD.MIME_PLAINTEXT, "")
             }
+            Method.DELETE -> {
+                dao.reset()
+                NanoHTTPD.newFixedLengthResponse(Status.NO_CONTENT, NanoHTTPD.MIME_PLAINTEXT, "")
+            }
             else -> NanoHTTPD.newFixedLengthResponse(Status.METHOD_NOT_ALLOWED, NanoHTTPD.MIME_PLAINTEXT, "Method not allowed")
         }
     }

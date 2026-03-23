@@ -32,4 +32,7 @@ interface DuckAiMigrationDao {
 
     @Transaction
     fun markDone() = upsert(DuckAiMigrationEntity(done = true))
+
+    @Transaction
+    fun reset() = upsert(DuckAiMigrationEntity(done = false))
 }
