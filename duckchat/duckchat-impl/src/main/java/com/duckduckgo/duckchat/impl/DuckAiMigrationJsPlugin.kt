@@ -57,7 +57,7 @@ class DuckAiMigrationJsPlugin @Inject constructor(
             fetch(base + '/migration')
                 .then(function(r) { return r.json(); })
                 .then(function(status) {
-                    if (status.done) return;
+                    if (status && status.done) return;
                     var settings = {};
                     for (var i = 0; i < localStorage.length; i++) {
                         var k = localStorage.key(i);
@@ -67,6 +67,28 @@ class DuckAiMigrationJsPlugin @Inject constructor(
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(settings)
+                    }).then(function() {
+                        return new Promise(function(resolve) {
+                            var req = indexedDB.open('savedAIChatData');
+                            req.onerror = function() { resolve(); };
+                            req.onsuccess = function(e) {
+                                var db = e.target.result;
+                                if (!db.objectStoreNames.contains('saved-chats')) { resolve(); return; }
+                                var tx = db.transaction('saved-chats', 'readonly');
+                                tx.objectStore('saved-chats').getAll().onsuccess = function(e) {
+                                    var chats = e.target.result || [];
+                                    if (chats.length === 0) { resolve(); return; }
+                                    Promise.all(chats.map(function(chat) {
+                                        return fetch(base + '/chats/' + encodeURIComponent(chat.chatId), {
+                                            method: 'PUT',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify(chat)
+                                        }).catch(function() {});
+                                    })).then(resolve).catch(resolve);
+                                };
+                                tx.onerror = function() { resolve(); };
+                            };
+                        });
                     }).then(function() {
                         return fetch(base + '/migration', { method: 'POST' });
                     });

@@ -85,4 +85,28 @@ class DuckAiMigrationJsPluginTest {
 
         verify(webView, never()).evaluateJavascript(any(), any())
     }
+
+    @Test
+    fun `script contains savedAIChatData IndexedDB open call`() {
+        whenever(localServer.port).thenReturn(8080)
+        val webView: WebView = mock()
+
+        plugin.onPageStarted(webView, "https://duck.ai/", null)
+
+        val captor = argumentCaptor<String>()
+        verify(webView).evaluateJavascript(captor.capture(), isNull())
+        assertTrue(captor.firstValue.contains("savedAIChatData"))
+    }
+
+    @Test
+    fun `script contains PUT chats endpoint for per-chat upload`() {
+        whenever(localServer.port).thenReturn(8080)
+        val webView: WebView = mock()
+
+        plugin.onPageStarted(webView, "https://duck.ai/", null)
+
+        val captor = argumentCaptor<String>()
+        verify(webView).evaluateJavascript(captor.capture(), isNull())
+        assertTrue(captor.firstValue.contains("/chats/"))
+    }
 }
