@@ -50,6 +50,7 @@ import com.duckduckgo.app.trackerdetection.model.TrackerStatus
 import com.duckduckgo.app.trackerdetection.model.TrackerType
 import com.duckduckgo.app.trackerdetection.model.TrackingEvent
 import com.duckduckgo.app.widget.ui.WidgetCapabilities
+import com.duckduckgo.appbuildconfig.api.AppBuildConfig
 import com.duckduckgo.brokensite.api.BrokenSitePrompt
 import com.duckduckgo.brokensite.api.RefreshPattern
 import com.duckduckgo.common.test.CoroutineTestRule
@@ -100,6 +101,8 @@ class CtaViewModelTest {
     private val mockPixel: Pixel = mock()
 
     private val mockAppInstallStore: AppInstallStore = mock()
+
+    private val mockAppBuildConfig: AppBuildConfig = mock()
 
     private val mockSettingsDataStore: SettingsDataStore = mock()
 
@@ -164,6 +167,7 @@ class CtaViewModelTest {
 
         testee = CtaViewModel(
             appInstallStore = mockAppInstallStore,
+            appBuildConfig = mockAppBuildConfig,
             pixel = mockPixel,
             widgetCapabilities = mockWidgetCapabilities,
             dismissedCtaDao = mockDismissedCtaDao,

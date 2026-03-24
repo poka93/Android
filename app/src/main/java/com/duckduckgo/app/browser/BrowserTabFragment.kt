@@ -210,6 +210,7 @@ import com.duckduckgo.app.statistics.pixels.Pixel.PixelType.Unique
 import com.duckduckgo.app.tabs.ui.GridViewColumnCalculator
 import com.duckduckgo.app.tabs.ui.TabSwitcherActivity
 import com.duckduckgo.app.widget.AddWidgetLauncher
+import com.duckduckgo.app.widget.AddWidgetSource
 import com.duckduckgo.appbuildconfig.api.AppBuildConfig
 import com.duckduckgo.autoconsent.api.Autoconsent
 import com.duckduckgo.autoconsent.api.AutoconsentCallback
@@ -2611,8 +2612,17 @@ class BrowserTabFragment :
 
             is Command.LaunchPlayStore -> launchPlayStore(it.appPackage)
             is Command.SubmitUrl -> submitQuery(it.url)
-            is Command.LaunchAddWidget -> addWidgetLauncher.launchAddWidget(activity)
-            is Command.LaunchAddWidgetOnboardingExperiment -> addWidgetLauncher.launchAddWidget(activity, simpleWidgetPrompt = true)
+            is Command.LaunchAddWidget ->
+                addWidgetLauncher.launchAddWidget(
+                    activity,
+                    source = AddWidgetSource.ONBOARDING,
+                )
+            is Command.LaunchAddWidgetOnboardingExperiment ->
+                addWidgetLauncher.launchAddWidget(
+                    activity,
+                    simpleWidgetPrompt = true,
+                    source = AddWidgetSource.ONBOARDING,
+                )
             is Command.LaunchDefaultBrowser -> launchDefaultBrowser()
             is Command.LaunchAppTPOnboarding -> launchAppTPOnboardingScreen()
             is Command.RequiresAuthentication -> showAuthenticationDialog(it.request)
@@ -5259,7 +5269,7 @@ class BrowserTabFragment :
                 widgetBottomSheetDialog.eventListener =
                     object : AlternativeHomeScreenWidgetBottomSheetDialog.EventListener {
                         override fun onShown() {
-                            viewModel.onCtaShown()
+                            viewModel.onCtaShown(configuration)
                         }
 
                         override fun onCanceled() {
@@ -5318,7 +5328,7 @@ class BrowserTabFragment :
                     ctaBottomSheet.show()
                 }
             }
-            viewModel.onCtaShown()
+            viewModel.onCtaShown(configuration)
         }
 
         fun showNewTab() {
@@ -5437,8 +5447,14 @@ class BrowserTabFragment :
         if (isVisible) {
             viewModel.ctaViewState.removeObserver(ctaViewStateObserver)
         } else {
+            viewModel.onFireDialogDismissed()
             viewModel.ctaViewState.observe(viewLifecycleOwner, ctaViewStateObserver)
         }
+    }
+
+    fun onFireDialogClearStarted() {
+        if (!isAdded) return
+        viewModel.onFireDialogClearStarted()
     }
 
     private fun createBreakageReportingEventData(): SubscriptionEventData =

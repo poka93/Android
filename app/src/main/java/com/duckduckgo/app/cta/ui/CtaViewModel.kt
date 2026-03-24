@@ -32,6 +32,7 @@ import com.duckduckgo.app.global.install.AppInstallStore
 import com.duckduckgo.app.global.model.Site
 import com.duckduckgo.app.global.model.domain
 import com.duckduckgo.app.global.model.orderedTrackerBlockedEntities
+import com.duckduckgo.app.onboarding.pixels.NormalizedOnboardingPixel
 import com.duckduckgo.app.onboarding.store.AppStage
 import com.duckduckgo.app.onboarding.store.OnboardingStore
 import com.duckduckgo.app.onboarding.store.UserStageStore
@@ -44,6 +45,7 @@ import com.duckduckgo.app.tabs.model.TabRepository
 import com.duckduckgo.app.widget.ui.WidgetCapabilities
 import com.duckduckgo.brokensite.api.BrokenSitePrompt
 import com.duckduckgo.brokensite.api.RefreshPattern
+import com.duckduckgo.appbuildconfig.api.AppBuildConfig
 import com.duckduckgo.common.utils.DispatcherProvider
 import com.duckduckgo.di.scopes.AppScope
 import com.duckduckgo.duckchat.api.DuckChat
@@ -65,11 +67,13 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import logcat.logcat
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
 import kotlin.coroutines.CoroutineContext
 
 @SingleInstanceIn(AppScope::class)
 class CtaViewModel @Inject constructor(
     private val appInstallStore: AppInstallStore,
+    private val appBuildConfig: AppBuildConfig,
     private val pixel: Pixel,
     private val widgetCapabilities: WidgetCapabilities,
     private val dismissedCtaDao: DismissedCtaDao,
@@ -144,6 +148,12 @@ class CtaViewModel @Inject constructor(
                 }
                 if (canSendPixel) {
                     pixel.fire(it, cta.pixelShownParameters())
+                    normalizedStep(cta)?.let { step ->
+                        fireNormalizedOnboardingPixel(
+                            step = step,
+                            eventType = NORMALIZED_EVENT_SHOWN,
+                        )
+                    }
                 }
             }
             if (cta is DaxCta && cta.markAsReadOnShow) {
@@ -162,7 +172,11 @@ class CtaViewModel @Inject constructor(
         }
     }
 
-    suspend fun onUserDismissedCta(cta: Cta, viaCloseBtn: Boolean = false) {
+    suspend fun onUserDismissedCta(
+        cta: Cta,
+        viaCloseBtn: Boolean = false,
+        viaSecondaryButton: Boolean = false,
+    ) {
         withContext(dispatchers.io()) {
             if (cta is BrokenSitePromptDialogCta) {
                 brokenSitePrompt.userDismissedPrompt()
@@ -171,9 +185,16 @@ class CtaViewModel @Inject constructor(
             cta.cancelPixel?.let {
                 pixel.fire(it, cta.pixelCancelParameters())
             }
-            if (viaCloseBtn) {
+            if (viaCloseBtn || viaSecondaryButton) {
                 cta.closePixel?.let {
                     pixel.fire(it, cta.pixelCancelParameters())
+                }
+                normalizedStep(cta)?.let { step ->
+                    fireNormalizedOnboardingPixel(
+                        step = step,
+                        eventType = NORMALIZED_EVENT_CLICKED,
+                        value = NORMALIZED_VALUE_DISMISS,
+                    )
                 }
             }
 
@@ -187,9 +208,49 @@ class CtaViewModel @Inject constructor(
         cta.okPixel?.let {
             pixel.fire(it, cta.pixelOkParameters())
         }
+        if (cta is HomePanelCta.AddWidgetAuto || cta is HomePanelCta.AddWidgetAutoOnboardingExperiment || cta is HomePanelCta.AddWidgetInstructions) {
+            appInstallStore.pendingOnboardingWidgetSetupTimestamp = System.currentTimeMillis()
+        }
+        if (!defersNormalizedClick(cta)) {
+            normalizedStep(cta)?.let { step ->
+                fireNormalizedOnboardingPixel(
+                    step = step,
+                    eventType = NORMALIZED_EVENT_CLICKED,
+                    value = NORMALIZED_VALUE_ENGAGE,
+                )
+            }
+        }
         if (cta is BrokenSitePromptDialogCta) {
             brokenSitePrompt.userAcceptedPrompt()
         }
+    }
+
+    suspend fun onSuggestedOnboardingOptionSelected(cta: Cta) {
+        normalizedSelectionStep(cta)?.let { step ->
+            fireNormalizedOnboardingPixel(
+                step = step,
+                eventType = NORMALIZED_EVENT_CLICKED,
+                value = NORMALIZED_VALUE_SUGGESTED,
+            )
+        }
+    }
+
+    suspend fun onCustomOnboardingQuerySubmitted(cta: Cta) {
+        normalizedSelectionStep(cta)?.let { step ->
+            fireNormalizedOnboardingPixel(
+                step = step,
+                eventType = NORMALIZED_EVENT_CLICKED,
+                value = NORMALIZED_VALUE_CUSTOM,
+            )
+        }
+    }
+
+    suspend fun onOnboardingFireButtonBottomSheetClicked() {
+        fireNormalizedOnboardingPixel(
+            step = NORMALIZED_STEP_FIRE_BUTTON,
+            eventType = NORMALIZED_EVENT_CLICKED,
+            value = NORMALIZED_VALUE_ENGAGE,
+        )
     }
 
     suspend fun refreshCta(
@@ -478,6 +539,58 @@ class CtaViewModel @Inject constructor(
         }
     }
 
+    private suspend fun fireNormalizedOnboardingPixel(
+        step: String,
+        eventType: String,
+        value: String? = null,
+    ) {
+        NormalizedOnboardingPixel.fire(
+            pixel = pixel,
+            step = step,
+            eventType = eventType,
+            appInstallStore = appInstallStore,
+            appBuildConfig = appBuildConfig,
+            value = value,
+        )
+    }
+
+    private fun normalizedStep(cta: Cta): String? =
+        when (cta) {
+            is DaxBubbleCta.DaxIntroSearchOptionsCta -> NORMALIZED_STEP_SEARCH
+            is OnboardingDaxDialogCta.DaxSerpCta -> NORMALIZED_STEP_SEARCH_RESULTS
+            is DaxBubbleCta.DaxIntroVisitSiteOptionsCta,
+            is OnboardingDaxDialogCta.DaxSiteSuggestionsCta,
+            -> NORMALIZED_STEP_VISIT_SITE
+            is OnboardingDaxDialogCta.DaxTrackersBlockedCta -> NORMALIZED_STEP_TRACKERS_BLOCKED
+            is OnboardingDaxDialogCta.DaxMainNetworkCta -> NORMALIZED_STEP_MAIN_NETWORK
+            is OnboardingDaxDialogCta.DaxNoTrackersCta -> NORMALIZED_STEP_NO_TRACKERS
+            is OnboardingDaxDialogCta.DaxFireButtonCta -> NORMALIZED_STEP_FIRE_BUTTON
+            is DaxBubbleCta.DaxEndCta,
+            is OnboardingDaxDialogCta.DaxEndCta,
+            -> NORMALIZED_STEP_END
+            is DaxBubbleCta.DaxPrivacyProCta -> NORMALIZED_STEP_PRIVACY_PRO
+            is HomePanelCta.AddWidgetAuto,
+            is HomePanelCta.AddWidgetAutoOnboardingExperiment,
+            is HomePanelCta.AddWidgetInstructions,
+            -> NORMALIZED_STEP_HOME_SCREEN_WIDGET
+            else -> null
+        }
+
+    private fun normalizedSelectionStep(cta: Cta): String? =
+        when (cta) {
+            is DaxBubbleCta.DaxIntroSearchOptionsCta -> NORMALIZED_STEP_SEARCH
+            is DaxBubbleCta.DaxIntroVisitSiteOptionsCta,
+            is OnboardingDaxDialogCta.DaxSiteSuggestionsCta,
+            -> NORMALIZED_STEP_VISIT_SITE
+            else -> null
+        }
+
+    private fun defersNormalizedClick(cta: Cta): Boolean =
+        when (cta) {
+            is OnboardingDaxDialogCta.DaxFireButtonCta -> true
+            else -> false
+        }
+
     @Deprecated("New users won't have this option available since extended onboarding")
     private fun hideTips() = settingsDataStore.hideTips
 
@@ -487,5 +600,26 @@ class CtaViewModel @Inject constructor(
 
     companion object {
         private const val MAX_TABS_OPEN_FIRE_EDUCATION = 2
+
+        private const val NORMALIZED_EVENT_SHOWN = "shown"
+        private const val NORMALIZED_EVENT_CLICKED = "clicked"
+        private const val NORMALIZED_EVENT_CONFIRMED = "confirmed"
+
+        private const val NORMALIZED_STEP_SEARCH = "search"
+        private const val NORMALIZED_STEP_SEARCH_RESULTS = "search_results"
+        private const val NORMALIZED_STEP_VISIT_SITE = "visit_site"
+        private const val NORMALIZED_STEP_TRACKERS_BLOCKED = "trackers_blocked"
+        private const val NORMALIZED_STEP_MAIN_NETWORK = "main_network"
+        private const val NORMALIZED_STEP_NO_TRACKERS = "no_trackers"
+        private const val NORMALIZED_STEP_FIRE_BUTTON = "fire_button"
+        private const val NORMALIZED_STEP_END = "end"
+        private const val NORMALIZED_STEP_PRIVACY_PRO = "privacy_pro"
+        private const val NORMALIZED_STEP_HOME_SCREEN_WIDGET = "home_screen_widget"
+
+        private const val NORMALIZED_VALUE_ENGAGE = "engage"
+        private const val NORMALIZED_VALUE_DISMISS = "dismiss"
+        private const val NORMALIZED_VALUE_SUGGESTED = "suggested"
+        private const val NORMALIZED_VALUE_CUSTOM = "custom"
+        val ONBOARDING_WIDGET_CONFIRMATION_WINDOW_MS = 10.minutes.inWholeMilliseconds
     }
 }

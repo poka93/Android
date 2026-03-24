@@ -34,5 +34,117 @@
         "triggers": ["other"],
         "suffixes": ["form_factor"],
         "parameters": ["appVersion"]
+    },
+    "m_onboarding_set_default": {
+        "description": "Normalized onboarding contract pixel for the Set Default step across screen impressions, CTA taps, and successful default-browser confirmation",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_address_bar_position": {
+        "description": "Normalized onboarding contract pixel for the Address Bar Position step across screen impressions and selected positions",
+        "owners": ["aibrahim-"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_search_experience": {
+        "description": "Normalized onboarding contract pixel for the Search Experience step across screen impressions and selected search modes",
+        "owners": ["joshliebe"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_welcome": {
+        "description": "Normalized onboarding contract pixel for the Welcome step across initial impressions and welcome CTA interactions",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_skip_onboarding": {
+        "description": "Normalized onboarding contract pixel for the Skip Onboarding confirmation step across prompt impressions and skip or resume actions",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_notifications": {
+        "description": "Normalized onboarding contract pixel for the Notifications permission step across permission prompt impressions and successful grants",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_home_screen_widget": {
+        "description": "Normalized onboarding contract pixel for the Home Screen Widget step across widget prompt impressions, CTA clicks, and successful widget pinning",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_search": {
+        "description": "Normalized onboarding contract pixel for the DAX Search step across search suggestion impressions and selected or custom searches",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_search_results": {
+        "description": "Normalized onboarding contract pixel for the DAX Search Results step across educational dialog impressions, CTA taps, and dismissals",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_visit_site": {
+        "description": "Normalized onboarding contract pixel for the DAX Visit Site step across site suggestion impressions and selected or custom sites",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_trackers_blocked": {
+        "description": "Normalized onboarding contract pixel for the DAX Trackers Blocked step across dialog impressions, CTA taps, and dismissals",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_main_network": {
+        "description": "Normalized onboarding contract pixel for the DAX Main Network step across dialog impressions, CTA taps, and dismissals",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_no_trackers": {
+        "description": "Normalized onboarding contract pixel for the DAX No Trackers step across dialog impressions, CTA taps, and dismissals",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_fire_button": {
+        "description": "Normalized onboarding contract pixel for the DAX Fire Button step across dialog impressions, CTA taps, and dismissals",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_end": {
+        "description": "Normalized onboarding contract pixel for the DAX End step across onboarding-complete impressions, CTA taps, and dismissals",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
+    },
+    "m_onboarding_privacy_pro": {
+        "description": "Normalized onboarding contract pixel for the DAX Privacy Pro step across CTA impressions, taps, and dismissals",
+        "owners": ["mikescamell"],
+        "triggers": ["other"],
+        "suffixes": ["form_factor"],
+        "parameters": ["appVersion", "onboardingEventType", "onboardingValue", "onboardingInstallType", "onboardingDaysSinceInstall"]
     }
 }

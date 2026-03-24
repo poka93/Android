@@ -43,7 +43,20 @@ interface AddWidgetLauncher {
         simpleWidgetPrompt: Boolean = false,
         searchOnlyWidgetPrompt: Boolean = false,
         duckAiOnlyWidgetPrompt: Boolean = false,
+        source: AddWidgetSource = AddWidgetSource.UNKNOWN,
     )
+}
+
+enum class AddWidgetSource {
+    UNKNOWN,
+    ONBOARDING,
+}
+
+enum class OnboardingWidgetType(val pixelValue: String) {
+    SEARCH_PLUS_DUCKAI("search_plus_duckai"),
+    SEARCH_PLUS_FAVORITES("search_plus_favorites"),
+    SEARCH_ONLY("search_only"),
+    DUCKAI_ONLY("duckai_only"),
 }
 
 @ContributesBinding(AppScope::class)
@@ -58,11 +71,12 @@ class AddWidgetCompatLauncher @Inject constructor(
         simpleWidgetPrompt: Boolean,
         searchOnlyWidgetPrompt: Boolean,
         duckAiOnlyWidgetPrompt: Boolean,
+        source: AddWidgetSource,
     ) {
         if (widgetCapabilities.supportsAutomaticWidgetAdd) {
-            defaultAddWidgetLauncher.launchAddWidget(activity, simpleWidgetPrompt, searchOnlyWidgetPrompt, duckAiOnlyWidgetPrompt)
+            defaultAddWidgetLauncher.launchAddWidget(activity, simpleWidgetPrompt, searchOnlyWidgetPrompt, duckAiOnlyWidgetPrompt, source)
         } else {
-            legacyAddWidgetLauncher.launchAddWidget(activity, simpleWidgetPrompt, searchOnlyWidgetPrompt, duckAiOnlyWidgetPrompt)
+            legacyAddWidgetLauncher.launchAddWidget(activity, simpleWidgetPrompt, searchOnlyWidgetPrompt, duckAiOnlyWidgetPrompt, source)
         }
     }
 }
@@ -75,6 +89,8 @@ class AppWidgetManagerAddWidgetLauncher @Inject constructor(
     companion object {
         const val ACTION_ADD_WIDGET = "actionWidgetAdded"
         const val EXTRA_WIDGET_ADDED_LABEL = "extraWidgetAddedLabel"
+        const val EXTRA_WIDGET_SOURCE = "extraWidgetSource"
+        const val EXTRA_WIDGET_TYPE = "extraWidgetType"
         private const val CODE_ADD_WIDGET = 11922
     }
 
@@ -84,35 +100,57 @@ class AppWidgetManagerAddWidgetLauncher @Inject constructor(
         simpleWidgetPrompt: Boolean,
         searchOnlyWidgetPrompt: Boolean,
         duckAiOnlyWidgetPrompt: Boolean,
+        source: AddWidgetSource,
     ) {
         activity?.let {
             val widgetLabel: String
+            val widgetType: OnboardingWidgetType
             val provider = when {
                 simpleWidgetPrompt && appTheme.isLightModeEnabled() -> {
                     widgetLabel = it.getString(R.string.searchWidgetLabel)
+                    widgetType = OnboardingWidgetType.SEARCH_PLUS_DUCKAI
                     ComponentName(it, SearchWidgetLight::class.java)
                 }
                 simpleWidgetPrompt -> {
                     widgetLabel = it.getString(R.string.searchWidgetLabel)
+                    widgetType = OnboardingWidgetType.SEARCH_PLUS_DUCKAI
                     ComponentName(it, SearchWidget::class.java)
                 }
                 searchOnlyWidgetPrompt -> {
                     widgetLabel = it.getString(R.string.searchOnlyWidgetLabel)
+                    widgetType = OnboardingWidgetType.SEARCH_ONLY
                     ComponentName(it, SearchOnlyWidget::class.java)
+                }
+                duckAiOnlyWidgetPrompt -> {
+                    widgetLabel = it.getString(R.string.searchWidgetLabel)
+                    widgetType = OnboardingWidgetType.DUCKAI_ONLY
+                    ComponentName(it, SearchWidget::class.java)
                 }
                 else -> {
                     widgetLabel = it.getString(R.string.favoritesWidgetLabel)
+                    widgetType = OnboardingWidgetType.SEARCH_PLUS_FAVORITES
                     ComponentName(it, SearchAndFavoritesWidget::class.java)
                 }
             }
-            AppWidgetManager.getInstance(it).requestPinAppWidget(provider, null, buildPendingIntent(it, widgetLabel))
+            AppWidgetManager.getInstance(it).requestPinAppWidget(
+                provider,
+                null,
+                buildPendingIntent(it, widgetLabel, source, widgetType),
+            )
         }
     }
 
     @SuppressLint("UnspecifiedImmutableFlag")
-    private fun buildPendingIntent(context: Context, widgetLabel: String): PendingIntent? {
+    private fun buildPendingIntent(
+        context: Context,
+        widgetLabel: String,
+        source: AddWidgetSource,
+        widgetType: OnboardingWidgetType,
+    ): PendingIntent? {
         val intent = Intent(ACTION_ADD_WIDGET).run {
             putExtra(EXTRA_WIDGET_ADDED_LABEL, widgetLabel)
+            putExtra(EXTRA_WIDGET_SOURCE, source.name)
+            putExtra(EXTRA_WIDGET_TYPE, widgetType.pixelValue)
         }
         return PendingIntent.getBroadcast(
             context,
@@ -126,7 +164,13 @@ class AppWidgetManagerAddWidgetLauncher @Inject constructor(
 @ContributesBinding(AppScope::class)
 @Named("legacyAddWidgetLauncher")
 class LegacyAddWidgetLauncher @Inject constructor() : AddWidgetLauncher {
-    override fun launchAddWidget(activity: Activity?, simpleWidgetPrompt: Boolean, searchOnlyWidgetPrompt: Boolean, duckAiOnlyWidgetPrompt: Boolean) {
+    override fun launchAddWidget(
+        activity: Activity?,
+        simpleWidgetPrompt: Boolean,
+        searchOnlyWidgetPrompt: Boolean,
+        duckAiOnlyWidgetPrompt: Boolean,
+        source: AddWidgetSource,
+    ) {
         activity?.let {
             val options = ActivityOptions.makeSceneTransitionAnimation(it).toBundle()
             it.startActivity(AddWidgetInstructionsActivity.intent(it), options)

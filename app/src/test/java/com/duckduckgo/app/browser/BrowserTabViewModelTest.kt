@@ -744,6 +744,7 @@ class BrowserTabViewModelTest {
             ctaViewModel =
                 CtaViewModel(
                     appInstallStore = mockAppInstallStore,
+                    appBuildConfig = mockAppBuildConfig,
                     pixel = mockPixel,
                     widgetCapabilities = mockWidgetCapabilities,
                     dismissedCtaDao = mockDismissedCtaDao,

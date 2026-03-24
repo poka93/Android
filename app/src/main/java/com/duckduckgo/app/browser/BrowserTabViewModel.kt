@@ -550,6 +550,7 @@ class BrowserTabViewModel @Inject constructor(
     private var returnedHomeAfterSiteLoaded = false
     var skipHome = false
     var hasCtaBeenShownForCurrentPage: AtomicBoolean = AtomicBoolean(false)
+    private var pendingOnboardingFireButtonClick = false
     val tabs: LiveData<List<TabEntity>> = tabRepository.liveTabs
     val liveSelectedTab: LiveData<TabEntity> = tabRepository.liveSelectedTab
     val command: SingleLiveEvent<Command> = SingleLiveEvent()
@@ -1253,6 +1254,9 @@ class BrowserTabViewModel @Inject constructor(
             -> {
                 if (!ctaViewModel.isSuggestedSearchOption(query)) {
                     pixel.fire(ONBOARDING_SEARCH_CUSTOM, type = Unique())
+                    viewModelScope.launch(dispatchers.io()) {
+                        ctaViewModel.onCustomOnboardingQuerySubmitted(cta)
+                    }
                 }
             }
 
@@ -1261,6 +1265,9 @@ class BrowserTabViewModel @Inject constructor(
             -> {
                 if (!ctaViewModel.isSuggestedSiteOption(query)) {
                     pixel.fire(ONBOARDING_VISIT_SITE_CUSTOM, type = Unique())
+                    viewModelScope.launch(dispatchers.io()) {
+                        ctaViewModel.onCustomOnboardingQuerySubmitted(cta)
+                    }
                 }
             }
 
@@ -3146,10 +3153,10 @@ class BrowserTabViewModel @Inject constructor(
         openNewTab()
     }
 
-    fun onCtaShown() {
-        val cta = ctaViewState.value?.cta ?: return
+    fun onCtaShown(cta: Cta? = ctaViewState.value?.cta) {
+        val shownCta = cta ?: return
         viewModelScope.launch(dispatchers.io()) {
-            ctaViewModel.onCtaShown(cta)
+            ctaViewModel.onCtaShown(shownCta)
         }
     }
 
@@ -3227,7 +3234,10 @@ class BrowserTabViewModel @Inject constructor(
 
     fun onUserClickCtaSecondaryButton(cta: Cta) {
         viewModelScope.launch {
-            ctaViewModel.onUserDismissedCta(cta)
+            ctaViewModel.onUserDismissedCta(
+                cta = cta,
+                viaSecondaryButton = cta is DaxBubbleCta || cta is OnboardingDaxDialogCta,
+            )
             if (cta is BrokenSitePromptDialogCta) {
                 onBrokenSiteCtaDismissButtonClicked(cta)
             }
@@ -4485,7 +4495,10 @@ class BrowserTabViewModel @Inject constructor(
                 null
             }
 
-            is OnboardingDaxDialogCta.DaxFireButtonCta -> LaunchFireDialogFromOnboardingDialog(onboardingCta)
+            is OnboardingDaxDialogCta.DaxFireButtonCta -> {
+                pendingOnboardingFireButtonClick = true
+                LaunchFireDialogFromOnboardingDialog(onboardingCta)
+            }
 
             else -> HideOnboardingDaxDialog(onboardingCta)
         }
@@ -4532,6 +4545,19 @@ class BrowserTabViewModel @Inject constructor(
                 ctaViewModel.dismissPulseAnimation()
             }
         }
+    }
+
+    fun onFireDialogClearStarted() {
+        if (!pendingOnboardingFireButtonClick) return
+
+        pendingOnboardingFireButtonClick = false
+        viewModelScope.launch(dispatchers.io()) {
+            ctaViewModel.onOnboardingFireButtonBottomSheetClicked()
+        }
+    }
+
+    fun onFireDialogDismissed() {
+        pendingOnboardingFireButtonClick = false
     }
 
     fun onOnboardingDaxTypingAnimationFinished() {
@@ -4826,11 +4852,17 @@ class BrowserTabViewModel @Inject constructor(
         cta: Cta,
         index: Int?,
     ) {
-        // No-op: experiment pixel tracking removed
+        viewModelScope.launch(dispatchers.io()) {
+            ctaViewModel.onSuggestedOnboardingOptionSelected(cta)
+        }
     }
 
     fun onUserSelectedOnboardingSiteSuggestionOption(index: Int) {
-        // No-op: experiment pixel tracking removed
+        currentCtaViewState().cta?.let { cta ->
+            viewModelScope.launch(dispatchers.io()) {
+                ctaViewModel.onSuggestedOnboardingOptionSelected(cta)
+            }
+        }
     }
 
     fun onLogoReceived(serpLogo: SerpLogo) {

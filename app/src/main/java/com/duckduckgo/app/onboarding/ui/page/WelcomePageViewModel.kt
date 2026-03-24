@@ -25,6 +25,8 @@ import com.duckduckgo.anvil.annotations.ContributesViewModel
 import com.duckduckgo.app.browser.omnibar.OmnibarType
 import com.duckduckgo.app.global.DefaultRoleBrowserDialog
 import com.duckduckgo.app.global.install.AppInstallStore
+import com.duckduckgo.app.global.install.daysInstalled
+import com.duckduckgo.app.onboarding.pixels.NormalizedOnboardingPixel
 import com.duckduckgo.app.onboarding.store.OnboardingStore
 import com.duckduckgo.app.onboarding.ui.page.PreOnboardingDialogType.ADDRESS_BAR_POSITION
 import com.duckduckgo.app.onboarding.ui.page.PreOnboardingDialogType.COMPARISON_CHART
@@ -142,12 +144,22 @@ class WelcomePageViewModel @Inject constructor(
         when (currentDialog) {
             INITIAL_REINSTALL_USER -> {
                 viewModelScope.launch {
+                    fireNormalizedOnboardingPixel(
+                        step = NORMALIZED_STEP_WELCOME,
+                        eventType = NORMALIZED_EVENT_CLICKED,
+                        value = NORMALIZED_VALUE_ENGAGE,
+                    )
                     _commands.send(ShowComparisonChart(showDuckAiCopy = isDuckAiCopyEnabled()))
                 }
             }
 
             INITIAL -> {
                 viewModelScope.launch {
+                    fireNormalizedOnboardingPixel(
+                        step = NORMALIZED_STEP_WELCOME,
+                        eventType = NORMALIZED_EVENT_CLICKED,
+                        value = NORMALIZED_VALUE_ENGAGE,
+                    )
                     _commands.send(ShowComparisonChart(showDuckAiCopy = isDuckAiCopyEnabled()))
                 }
             }
@@ -172,6 +184,18 @@ class WelcomePageViewModel @Inject constructor(
                         PREONBOARDING_CHOOSE_BROWSER_PRESSED,
                         mapOf(PixelParameter.DEFAULT_BROWSER to isDDGDefaultBrowser.toString()),
                     )
+                    fireNormalizedOnboardingPixel(
+                        step = NORMALIZED_STEP_SET_DEFAULT,
+                        eventType = NORMALIZED_EVENT_CLICKED,
+                        value = NORMALIZED_VALUE_ENGAGE,
+                    )
+                    if (isDDGDefaultBrowser) {
+                        fireNormalizedOnboardingPixel(
+                            step = NORMALIZED_STEP_SET_DEFAULT,
+                            eventType = NORMALIZED_EVENT_CONFIRMED,
+                            value = NORMALIZED_VALUE_DDG,
+                        )
+                    }
                 }
             }
 
@@ -179,6 +203,11 @@ class WelcomePageViewModel @Inject constructor(
                 viewModelScope.launch {
                     _commands.send(OnboardingSkipped)
                     pixel.fire(PREONBOARDING_CONFIRM_SKIP_ONBOARDING_PRESSED)
+                    fireNormalizedOnboardingPixel(
+                        step = NORMALIZED_STEP_SKIP_ONBOARDING,
+                        eventType = NORMALIZED_EVENT_CLICKED,
+                        value = NORMALIZED_VALUE_DISMISS,
+                    )
                     duckChat.setInputScreenUserSetting(true)
                 }
             }
@@ -189,19 +218,38 @@ class WelcomePageViewModel @Inject constructor(
                         OmnibarType.SINGLE_BOTTOM -> {
                             settingsDataStore.omnibarType = OmnibarType.SINGLE_BOTTOM
                             pixel.fire(PREONBOARDING_BOTTOM_ADDRESS_BAR_SELECTED_UNIQUE)
+                            fireNormalizedOnboardingPixel(
+                                step = NORMALIZED_STEP_ADDRESS_BAR_POSITION,
+                                eventType = NORMALIZED_EVENT_CLICKED,
+                                value = NORMALIZED_VALUE_BOTTOM,
+                            )
                         }
                         OmnibarType.SPLIT -> {
                             if (isSplitOmnibarEnabled()) {
                                 settingsDataStore.omnibarType = OmnibarType.SPLIT
                                 pixel.fire(PREONBOARDING_SPLIT_ADDRESS_BAR_SELECTED_UNIQUE)
+                                fireNormalizedOnboardingPixel(
+                                    step = NORMALIZED_STEP_ADDRESS_BAR_POSITION,
+                                    eventType = NORMALIZED_EVENT_CLICKED,
+                                    value = NORMALIZED_VALUE_SPLIT,
+                                )
                             } else {
                                 // Fallback to top if split is not enabled
                                 settingsDataStore.omnibarType = OmnibarType.SINGLE_TOP
+                                fireNormalizedOnboardingPixel(
+                                    step = NORMALIZED_STEP_ADDRESS_BAR_POSITION,
+                                    eventType = NORMALIZED_EVENT_CLICKED,
+                                    value = NORMALIZED_VALUE_TOP,
+                                )
                             }
                         }
                         OmnibarType.SINGLE_TOP -> {
                             settingsDataStore.omnibarType = OmnibarType.SINGLE_TOP
-                            // Top is the default, no pixel needed
+                            fireNormalizedOnboardingPixel(
+                                step = NORMALIZED_STEP_ADDRESS_BAR_POSITION,
+                                eventType = NORMALIZED_EVENT_CLICKED,
+                                value = NORMALIZED_VALUE_TOP,
+                            )
                         }
                     }
                     if (androidBrowserConfigFeature.showInputScreenOnboarding().isEnabled()) {
@@ -217,8 +265,18 @@ class WelcomePageViewModel @Inject constructor(
                     if (inputScreenSelected) {
                         pixel.fire(PREONBOARDING_AICHAT_SELECTED)
                         inputScreenOnboardingWideEvent.onInputScreenEnabledDuringOnboarding(reinstallUser = reinstallUser)
+                        fireNormalizedOnboardingPixel(
+                            step = NORMALIZED_STEP_SEARCH_EXPERIENCE,
+                            eventType = NORMALIZED_EVENT_CLICKED,
+                            value = NORMALIZED_VALUE_SEARCH_PLUS_DUCKAI,
+                        )
                     } else {
                         pixel.fire(PREONBOARDING_SEARCH_ONLY_SELECTED)
+                        fireNormalizedOnboardingPixel(
+                            step = NORMALIZED_STEP_SEARCH_EXPERIENCE,
+                            eventType = NORMALIZED_EVENT_CLICKED,
+                            value = NORMALIZED_VALUE_SEARCH_ONLY,
+                        )
                     }
                     duckChat.setCosmeticInputScreenUserSetting(inputScreenSelected)
                     onboardingStore.storeInputScreenSelection(inputScreenSelected)
@@ -235,6 +293,11 @@ class WelcomePageViewModel @Inject constructor(
                     reinstallUser = true
                     _commands.send(ShowSkipOnboardingOption)
                     pixel.fire(PREONBOARDING_SKIP_ONBOARDING_PRESSED)
+                    fireNormalizedOnboardingPixel(
+                        step = NORMALIZED_STEP_WELCOME,
+                        eventType = NORMALIZED_EVENT_CLICKED,
+                        value = NORMALIZED_VALUE_DISMISS,
+                    )
                 }
             }
 
@@ -250,6 +313,11 @@ class WelcomePageViewModel @Inject constructor(
                 viewModelScope.launch {
                     _commands.send(ShowComparisonChart(showDuckAiCopy = isDuckAiCopyEnabled()))
                     pixel.fire(PREONBOARDING_RESUME_ONBOARDING_PRESSED)
+                    fireNormalizedOnboardingPixel(
+                        step = NORMALIZED_STEP_SKIP_ONBOARDING,
+                        eventType = NORMALIZED_EVENT_CLICKED,
+                        value = NORMALIZED_VALUE_RESUME,
+                    )
                 }
             }
 
@@ -267,6 +335,11 @@ class WelcomePageViewModel @Inject constructor(
         defaultRoleBrowserDialog.dialogShown()
         appInstallStore.defaultBrowser = true
         pixel.fire(AppPixelName.DEFAULT_BROWSER_SET, mapOf(PixelParameter.DEFAULT_BROWSER_SET_FROM_ONBOARDING to true.toString()))
+        fireNormalizedOnboardingPixel(
+            step = NORMALIZED_STEP_SET_DEFAULT,
+            eventType = NORMALIZED_EVENT_CONFIRMED,
+            value = NORMALIZED_VALUE_DDG,
+        )
 
         viewModelScope.launch {
             _commands.send(ShowAddressBarPositionDialog(showSplitOption = isSplitOmnibarEnabled()))
@@ -285,6 +358,10 @@ class WelcomePageViewModel @Inject constructor(
 
     fun notificationRuntimePermissionRequested() {
         pixel.fire(NOTIFICATION_RUNTIME_PERMISSION_SHOWN)
+        fireNormalizedOnboardingPixel(
+            step = NORMALIZED_STEP_NOTIFICATIONS,
+            eventType = NORMALIZED_EVENT_SHOWN,
+        )
     }
 
     fun notificationRuntimePermissionGranted() {
@@ -292,25 +369,56 @@ class WelcomePageViewModel @Inject constructor(
             AppPixelName.NOTIFICATIONS_ENABLED,
             mapOf(PixelParameter.FROM_ONBOARDING to true.toString()),
         )
+        fireNormalizedOnboardingPixel(
+            step = NORMALIZED_STEP_NOTIFICATIONS,
+            eventType = NORMALIZED_EVENT_CONFIRMED,
+            value = NORMALIZED_VALUE_GRANTED,
+        )
     }
 
     fun onDialogShown(onboardingDialogType: PreOnboardingDialogType) {
         when (onboardingDialogType) {
             INITIAL_REINSTALL_USER -> {
                 pixel.fire(PREONBOARDING_INTRO_REINSTALL_USER_SHOWN_UNIQUE, type = Unique())
+                fireNormalizedOnboardingPixel(
+                    step = NORMALIZED_STEP_WELCOME,
+                    eventType = NORMALIZED_EVENT_SHOWN,
+                )
             }
             INITIAL -> {
                 pixel.fire(PREONBOARDING_INTRO_SHOWN_UNIQUE, type = Unique())
+                fireNormalizedOnboardingPixel(
+                    step = NORMALIZED_STEP_WELCOME,
+                    eventType = NORMALIZED_EVENT_SHOWN,
+                )
             }
             COMPARISON_CHART -> {
                 pixel.fire(PREONBOARDING_COMPARISON_CHART_SHOWN_UNIQUE, type = Unique())
+                fireNormalizedOnboardingPixel(
+                    step = NORMALIZED_STEP_SET_DEFAULT,
+                    eventType = NORMALIZED_EVENT_SHOWN,
+                )
             }
-            SKIP_ONBOARDING_OPTION -> pixel.fire(PREONBOARDING_SKIP_ONBOARDING_SHOWN_UNIQUE, type = Unique())
+            SKIP_ONBOARDING_OPTION -> {
+                pixel.fire(PREONBOARDING_SKIP_ONBOARDING_SHOWN_UNIQUE, type = Unique())
+                fireNormalizedOnboardingPixel(
+                    step = NORMALIZED_STEP_SKIP_ONBOARDING,
+                    eventType = NORMALIZED_EVENT_SHOWN,
+                )
+            }
             ADDRESS_BAR_POSITION -> {
                 pixel.fire(PREONBOARDING_ADDRESS_BAR_POSITION_SHOWN_UNIQUE, type = Unique())
+                fireNormalizedOnboardingPixel(
+                    step = NORMALIZED_STEP_ADDRESS_BAR_POSITION,
+                    eventType = NORMALIZED_EVENT_SHOWN,
+                )
             }
             INPUT_SCREEN -> {
                 pixel.fire(PREONBOARDING_CHOOSE_SEARCH_EXPERIENCE_IMPRESSIONS_UNIQUE, type = Unique())
+                fireNormalizedOnboardingPixel(
+                    step = NORMALIZED_STEP_SEARCH_EXPERIENCE,
+                    eventType = NORMALIZED_EVENT_SHOWN,
+                )
             }
         }
     }
@@ -350,7 +458,48 @@ class WelcomePageViewModel @Inject constructor(
             appBuildConfig.isAppReinstall()
         }
 
+    private fun fireNormalizedOnboardingPixel(
+        step: String,
+        eventType: String,
+        value: String? = null,
+    ) {
+        viewModelScope.launch {
+            NormalizedOnboardingPixel.fire(
+                pixel = pixel,
+                step = step,
+                eventType = eventType,
+                appInstallStore = appInstallStore,
+                appBuildConfig = appBuildConfig,
+                value = value,
+            )
+        }
+    }
+
     private fun isSplitOmnibarEnabled(): Boolean =
         androidBrowserConfigFeature.splitOmnibar().isEnabled() &&
             androidBrowserConfigFeature.splitOmnibarWelcomePage().isEnabled()
+
+    companion object {
+        private const val NORMALIZED_EVENT_SHOWN = "shown"
+        private const val NORMALIZED_EVENT_CLICKED = "clicked"
+        private const val NORMALIZED_EVENT_CONFIRMED = "confirmed"
+
+        private const val NORMALIZED_STEP_WELCOME = "welcome"
+        private const val NORMALIZED_STEP_SKIP_ONBOARDING = "skip_onboarding"
+        private const val NORMALIZED_STEP_NOTIFICATIONS = "notifications"
+        private const val NORMALIZED_STEP_SET_DEFAULT = "set_default"
+        private const val NORMALIZED_STEP_ADDRESS_BAR_POSITION = "address_bar_position"
+        private const val NORMALIZED_STEP_SEARCH_EXPERIENCE = "search_experience"
+
+        private const val NORMALIZED_VALUE_ENGAGE = "engage"
+        private const val NORMALIZED_VALUE_DISMISS = "dismiss"
+        private const val NORMALIZED_VALUE_RESUME = "resume"
+        private const val NORMALIZED_VALUE_GRANTED = "granted"
+        private const val NORMALIZED_VALUE_DDG = "ddg"
+        private const val NORMALIZED_VALUE_TOP = "top"
+        private const val NORMALIZED_VALUE_BOTTOM = "bottom"
+        private const val NORMALIZED_VALUE_SPLIT = "split"
+        private const val NORMALIZED_VALUE_SEARCH_PLUS_DUCKAI = "search_plus_duckai"
+        private const val NORMALIZED_VALUE_SEARCH_ONLY = "search_only"
+    }
 }

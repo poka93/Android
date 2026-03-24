@@ -473,10 +473,22 @@ sealed class OnboardingDaxDialogCta(
                     buttonView.animate().alpha(MAX_ALPHA).duration = DAX_DIALOG_APPEARANCE_ANIMATION
                 }
                 val options = onboardingStore.getSitesOptions()
-                daxDialog.daxDialogOption1.setOnClickListener { onSuggestedOptionClicked?.invoke(options[0]) }
-                daxDialog.daxDialogOption2.setOnClickListener { onSuggestedOptionClicked?.invoke(options[1]) }
-                daxDialog.daxDialogOption3.setOnClickListener { onSuggestedOptionClicked?.invoke(options[2]) }
-                daxDialog.daxDialogOption4.setOnClickListener { onSuggestedOptionClicked?.invoke(options[3]) }
+                daxDialog.daxDialogOption1.setOnClickListener {
+                    onSiteSuggestionOptionClicked(0)
+                    onSuggestedOptionClicked?.invoke(options[0])
+                }
+                daxDialog.daxDialogOption2.setOnClickListener {
+                    onSiteSuggestionOptionClicked(1)
+                    onSuggestedOptionClicked?.invoke(options[1])
+                }
+                daxDialog.daxDialogOption3.setOnClickListener {
+                    onSiteSuggestionOptionClicked(2)
+                    onSuggestedOptionClicked?.invoke(options[2])
+                }
+                daxDialog.daxDialogOption4.setOnClickListener {
+                    onSiteSuggestionOptionClicked(3)
+                    onSuggestedOptionClicked?.invoke(options[3])
+                }
             }
 
             daxDialog.suggestionsDialogTextCta.startTypingAnimation(daxText, true) { afterAnimation() }

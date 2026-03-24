@@ -38,6 +38,7 @@ import com.duckduckgo.app.settings.db.SettingsDataStore
 import com.duckduckgo.app.statistics.pixels.Pixel
 import com.duckduckgo.app.tabs.model.TabRepository
 import com.duckduckgo.app.widget.ui.WidgetCapabilities
+import com.duckduckgo.appbuildconfig.api.AppBuildConfig
 import com.duckduckgo.brokensite.api.BrokenSitePrompt
 import com.duckduckgo.common.test.CoroutineTestRule
 import com.duckduckgo.duckchat.api.DuckChat
@@ -67,6 +68,7 @@ class OnboardingDaxDialogTests {
     var instantTaskExecutorRule = InstantTaskExecutorRule()
 
     private val appInstallStore: AppInstallStore = mock()
+    private val appBuildConfig: AppBuildConfig = mock()
     private val pixel: Pixel = mock()
     private val widgetCapabilities: WidgetCapabilities = mock()
     private val dismissedCtaDao: DismissedCtaDao = mock()
@@ -94,6 +96,7 @@ class OnboardingDaxDialogTests {
 
         testee = CtaViewModel(
             appInstallStore,
+            appBuildConfig,
             pixel,
             widgetCapabilities,
             dismissedCtaDao,

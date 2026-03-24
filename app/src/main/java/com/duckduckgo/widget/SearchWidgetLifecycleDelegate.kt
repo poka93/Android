@@ -17,9 +17,12 @@
 package com.duckduckgo.widget
 
 import com.duckduckgo.app.global.install.AppInstallStore
+import com.duckduckgo.app.onboarding.pixels.NormalizedOnboardingPixel
 import com.duckduckgo.app.pixels.AppPixelName
 import com.duckduckgo.app.pixels.AppPixelName.WIDGETS_DELETED
 import com.duckduckgo.app.statistics.pixels.Pixel
+import com.duckduckgo.appbuildconfig.api.AppBuildConfig
+import com.duckduckgo.app.cta.ui.CtaViewModel
 import com.duckduckgo.app.widget.ui.AppWidgetCapabilities
 import javax.inject.Inject
 
@@ -27,14 +30,16 @@ class SearchWidgetLifecycleDelegate @Inject constructor(
     private val appInstallStore: AppInstallStore,
     private val widgetCapabilities: AppWidgetCapabilities,
     private val pixel: Pixel,
+    private val appBuildConfig: AppBuildConfig,
 ) {
 
-    fun handleOnWidgetEnabled(widgetSpecificAddedPixel: AppPixelName) {
+    suspend fun handleOnWidgetEnabled(widgetSpecificAddedPixel: AppPixelName) {
         if (!appInstallStore.widgetInstalled) {
             appInstallStore.widgetInstalled = true
             pixel.fire(AppPixelName.WIDGETS_ADDED)
         }
         pixel.fire(widgetSpecificAddedPixel)
+        maybeFireNormalizedOnboardingWidgetConfirmed(widgetSpecificAddedPixel)
     }
 
     fun handleOnWidgetDisabled(widgetSpecificDeletedPixel: AppPixelName) {
@@ -43,5 +48,38 @@ class SearchWidgetLifecycleDelegate @Inject constructor(
             pixel.fire(WIDGETS_DELETED)
         }
         pixel.fire(widgetSpecificDeletedPixel)
+    }
+
+    private suspend fun maybeFireNormalizedOnboardingWidgetConfirmed(widgetSpecificAddedPixel: AppPixelName) {
+        val pendingTimestamp = appInstallStore.pendingOnboardingWidgetSetupTimestamp
+        if (pendingTimestamp == 0L) return
+
+        val withinConfirmationWindow =
+            System.currentTimeMillis() - pendingTimestamp <= CtaViewModel.ONBOARDING_WIDGET_CONFIRMATION_WINDOW_MS
+
+        appInstallStore.pendingOnboardingWidgetSetupTimestamp = 0L
+        if (!withinConfirmationWindow) return
+
+        val widgetType =
+            when (widgetSpecificAddedPixel) {
+                AppPixelName.SEARCH_WIDGET_ADDED -> "search_plus_duckai"
+                AppPixelName.SEARCH_ONLY_WIDGET_ADDED -> "search_only"
+                AppPixelName.SEARCH_AND_FAVORITES_WIDGET_ADDED -> "search_plus_favorites"
+                else -> return
+            }
+
+        NormalizedOnboardingPixel.fire(
+            pixel = pixel,
+            step = NORMALIZED_STEP_HOME_SCREEN_WIDGET,
+            eventType = NORMALIZED_EVENT_CONFIRMED,
+            appInstallStore = appInstallStore,
+            appBuildConfig = appBuildConfig,
+            value = widgetType,
+        )
+    }
+
+    private companion object {
+        private const val NORMALIZED_STEP_HOME_SCREEN_WIDGET = "home_screen_widget"
+        private const val NORMALIZED_EVENT_CONFIRMED = "confirmed"
     }
 }

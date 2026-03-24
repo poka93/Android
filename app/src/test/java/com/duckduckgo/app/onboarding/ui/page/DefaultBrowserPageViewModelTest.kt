@@ -29,6 +29,7 @@ import com.duckduckgo.app.statistics.pixels.Pixel
 import com.duckduckgo.app.statistics.pixels.Pixel.PixelType.Unique
 import com.duckduckgo.app.statistics.pixels.Pixel.PixelValues.DEFAULT_BROWSER_DIALOG
 import com.duckduckgo.app.statistics.pixels.Pixel.PixelValues.DEFAULT_BROWSER_SETTINGS
+import com.duckduckgo.appbuildconfig.api.AppBuildConfig
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,6 +55,9 @@ class DefaultBrowserPageViewModelTest {
     private lateinit var mockInstallStore: AppInstallStore
 
     @Mock
+    private lateinit var mockAppBuildConfig: AppBuildConfig
+
+    @Mock
     private lateinit var mockCommandObserver: Observer<Command>
 
     private val commandCaptor = argumentCaptor<Command>()
@@ -63,7 +67,8 @@ class DefaultBrowserPageViewModelTest {
     @Before
     fun setup() {
         MockitoAnnotations.openMocks(this)
-        testee = DefaultBrowserPageViewModel(mockDefaultBrowserDetector, mockPixel, mockInstallStore)
+        whenever(mockAppBuildConfig.isAppReinstall()).thenReturn(false)
+        testee = DefaultBrowserPageViewModel(mockDefaultBrowserDetector, mockPixel, mockInstallStore, mockAppBuildConfig)
         testee.command.observeForever(mockCommandObserver)
     }
 
@@ -76,7 +81,7 @@ class DefaultBrowserPageViewModelTest {
     fun whenInitializingIfThereIsADefaultBrowserThenShowSettingsUI() {
         whenever(mockDefaultBrowserDetector.hasDefaultBrowser()).thenReturn(true)
 
-        testee = DefaultBrowserPageViewModel(mockDefaultBrowserDetector, mockPixel, mockInstallStore)
+        testee = DefaultBrowserPageViewModel(mockDefaultBrowserDetector, mockPixel, mockInstallStore, mockAppBuildConfig)
 
         assertTrue(viewState() is DefaultBrowserSettingsUI)
     }
@@ -85,7 +90,7 @@ class DefaultBrowserPageViewModelTest {
     fun whenInitializingIfThereIsNotADefaultBrowserThenShowDialogUI() {
         whenever(mockDefaultBrowserDetector.hasDefaultBrowser()).thenReturn(false)
 
-        testee = DefaultBrowserPageViewModel(mockDefaultBrowserDetector, mockPixel, mockInstallStore)
+        testee = DefaultBrowserPageViewModel(mockDefaultBrowserDetector, mockPixel, mockInstallStore, mockAppBuildConfig)
 
         assertTrue(viewState() is DefaultBrowserDialogUI)
     }
@@ -365,7 +370,7 @@ class DefaultBrowserPageViewModelTest {
 
     @Test
     fun whenViewModelInitializedThenPageShownPixelIsNotFired() {
-        testee = DefaultBrowserPageViewModel(mockDefaultBrowserDetector, mockPixel, mockInstallStore)
+        testee = DefaultBrowserPageViewModel(mockDefaultBrowserDetector, mockPixel, mockInstallStore, mockAppBuildConfig)
 
         verify(mockPixel, never()).fire(AppPixelName.PREONBOARDING_DEFAULT_BROWSER_PAGE_SHOWN_UNIQUE, type = Unique())
     }

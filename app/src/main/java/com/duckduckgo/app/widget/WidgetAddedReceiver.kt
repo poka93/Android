@@ -66,4 +66,5 @@ class WidgetAddedReceiver @Inject constructor(
             }
         }
     }
+
 }

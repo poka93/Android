@@ -37,6 +37,8 @@ interface AppInstallStore : MainProcessLifecycleObserver {
 
     var widgetInstalled: Boolean
 
+    var pendingOnboardingWidgetSetupTimestamp: Long
+
     var defaultBrowser: Boolean
 
     var newDefaultBrowserDialogCount: Int
@@ -60,6 +62,10 @@ class AppInstallSharedPreferences @Inject constructor(
     override var widgetInstalled: Boolean
         get() = preferences.getBoolean(KEY_WIDGET_INSTALLED, false)
         set(widgetInstalled) = preferences.edit { putBoolean(KEY_WIDGET_INSTALLED, widgetInstalled) }
+
+    override var pendingOnboardingWidgetSetupTimestamp: Long
+        get() = preferences.getLong(KEY_PENDING_ONBOARDING_WIDGET_SETUP_TIMESTAMP, 0L)
+        set(timestamp) = preferences.edit { putLong(KEY_PENDING_ONBOARDING_WIDGET_SETUP_TIMESTAMP, timestamp) }
 
     override var defaultBrowser: Boolean
         get() = preferences.getBoolean(KEY_DEFAULT_BROWSER, false)
@@ -88,6 +94,7 @@ class AppInstallSharedPreferences @Inject constructor(
         const val FILENAME = "com.duckduckgo.app.install.settings"
         const val KEY_TIMESTAMP_UTC = "INSTALL_TIMESTAMP_UTC"
         const val KEY_WIDGET_INSTALLED = "KEY_WIDGET_INSTALLED"
+        const val KEY_PENDING_ONBOARDING_WIDGET_SETUP_TIMESTAMP = "KEY_PENDING_ONBOARDING_WIDGET_SETUP_TIMESTAMP"
         const val KEY_DEFAULT_BROWSER = "KEY_DEFAULT_BROWSER"
         private const val ROLE_MANAGER_BROWSER_DIALOG_KEY = "ROLE_MANAGER_BROWSER_DIALOG_KEY"
     }

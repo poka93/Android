@@ -18,21 +18,26 @@ package com.duckduckgo.app.onboarding.ui.page
 
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.duckduckgo.anvil.annotations.ContributesViewModel
 import com.duckduckgo.app.browser.defaultbrowsing.DefaultBrowserDetector
 import com.duckduckgo.app.global.install.AppInstallStore
+import com.duckduckgo.app.onboarding.pixels.NormalizedOnboardingPixel
 import com.duckduckgo.app.pixels.AppPixelName
 import com.duckduckgo.app.statistics.pixels.Pixel
 import com.duckduckgo.app.statistics.pixels.Pixel.PixelType.Unique
+import com.duckduckgo.appbuildconfig.api.AppBuildConfig
 import com.duckduckgo.common.utils.SingleLiveEvent
 import com.duckduckgo.di.scopes.FragmentScope
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @ContributesViewModel(FragmentScope::class)
 class DefaultBrowserPageViewModel @Inject constructor(
     private val defaultBrowserDetector: DefaultBrowserDetector,
     private val pixel: Pixel,
     private val installStore: AppInstallStore,
+    private val appBuildConfig: AppBuildConfig,
 ) : ViewModel() {
 
     sealed class ViewState {
@@ -64,6 +69,9 @@ class DefaultBrowserPageViewModel @Inject constructor(
 
     fun onPageShown() {
         pixel.fire(pixel = AppPixelName.PREONBOARDING_DEFAULT_BROWSER_PAGE_SHOWN_UNIQUE, type = Unique())
+        fireNormalizedOnboardingPixel(
+            eventType = NORMALIZED_EVENT_SHOWN,
+        )
     }
 
     fun loadUI() {
@@ -80,10 +88,18 @@ class DefaultBrowserPageViewModel @Inject constructor(
         val currentState = viewState.value
         if (currentState is ViewState.DefaultBrowserSettingsUI) {
             command.value = Command.OpenSettings
+            fireNormalizedOnboardingPixel(
+                eventType = NORMALIZED_EVENT_CLICKED,
+                value = NORMALIZED_VALUE_ENGAGE,
+            )
         } else if (currentState is ViewState.DefaultBrowserDialogUI) {
             timesPressedJustOnce++
             command.value = Command.OpenDialog()
             viewState.value = currentState.copy(showInstructionsCard = true)
+            fireNormalizedOnboardingPixel(
+                eventType = NORMALIZED_EVENT_CLICKED,
+                value = NORMALIZED_VALUE_ENGAGE,
+            )
         }
     }
 
@@ -159,6 +175,10 @@ class DefaultBrowserPageViewModel @Inject constructor(
                 Pixel.PixelParameter.DEFAULT_BROWSER_SET_ORIGIN to originValue,
             )
             pixel.fire(AppPixelName.DEFAULT_BROWSER_SET, params)
+            fireNormalizedOnboardingPixel(
+                eventType = NORMALIZED_EVENT_CONFIRMED,
+                value = NORMALIZED_VALUE_DDG,
+            )
         } else {
             installStore.defaultBrowser = false
             val params = mapOf(
@@ -185,5 +205,29 @@ class DefaultBrowserPageViewModel @Inject constructor(
     companion object {
         const val MAX_DIALOG_ATTEMPTS = 2
         const val DEFAULT_URL = "https://duckduckgo.com"
+
+        private const val NORMALIZED_EVENT_SHOWN = "shown"
+        private const val NORMALIZED_EVENT_CLICKED = "clicked"
+        private const val NORMALIZED_EVENT_CONFIRMED = "confirmed"
+
+        private const val NORMALIZED_STEP_SET_DEFAULT = "set_default"
+        private const val NORMALIZED_VALUE_ENGAGE = "engage"
+        private const val NORMALIZED_VALUE_DDG = "ddg"
+    }
+
+    private fun fireNormalizedOnboardingPixel(
+        eventType: String,
+        value: String? = null,
+    ) {
+        viewModelScope.launch {
+            NormalizedOnboardingPixel.fire(
+                pixel = pixel,
+                step = NORMALIZED_STEP_SET_DEFAULT,
+                eventType = eventType,
+                appInstallStore = installStore,
+                appBuildConfig = appBuildConfig,
+                value = value,
+            )
+        }
     }
 }
